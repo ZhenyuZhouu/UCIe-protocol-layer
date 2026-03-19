@@ -3,6 +3,7 @@ import ucie_pkg::*;
 	(
 	input 					clk,    // Clock
 	input 					rst_n,  // Asynchronous reset active low
+	input					engine_enable,
 	input ucie_flit_pack	raw_flit,
 	input pcie_tlp_pack		raw_tlp,
 	output ucie_flit_pack  	converted_flit,

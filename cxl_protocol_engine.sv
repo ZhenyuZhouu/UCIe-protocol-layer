@@ -1,5 +1,7 @@
+import ucie_pkg::*; 
+
 module cxl_protocol_engine  
-    import ucie_pkg::*; 
+
 #(
     parameter FLIT_WIDTH = 256,
     parameter MAX_OUTSTANDING_TLPs = 32
@@ -22,7 +24,7 @@ module cxl_protocol_engine
 
     // CXL.io (PCIe)
     input logic [255:0]             cxl_io_rx_pld, 
-    input ucie_flit_header_pack     cxl_io_rx_header,   //需要新的header类型
+    input pcie_tlp_header_pack      cxl_io_rx_header,   //需要新的header类型
     input logic                     cxl_io_rx_valid,
     output logic                    cxl_io_rx_done,
 
@@ -33,23 +35,23 @@ module cxl_protocol_engine
 
     // CXL.cache
     input logic [511:0]             cxl_cache_rx_pld,
-    input ucie_flit_header_pack     cxl_cache_rx_header,
+    input cxl_cache_header_pack     cxl_cache_rx_header,
     input logic                     cxl_cache_rx_valid,
     output logic                    cxl_cache_rx_done,
 
     output logic [511:0]            cxl_cache_tx_pld,
-    output ucie_flit_header_pack    cxl_cache_tx_header,
+    output cxl_cache_header_pack    cxl_cache_tx_header,
     output logic                    cxl_cache_tx_valid,
     input logic                     cxl_cache_tx_done,
 
     // CXL.mem     
     input logic [511:0]             cxl_mem_rx_pld,
-    input ucie_flit_header_pack     cxl_mem_rx_header,
+    input cxl_mem_header_pack       cxl_mem_rx_header,
     input logic                     cxl_mem_rx_valid,
     output logic                    cxl_mem_rx_done,
 
     output logic [511:0]            cxl_mem_tx_pld,
-    output ucie_flit_header_pack    cxl_mem_tx_header,
+    output cxl_mem_header_pack      cxl_mem_tx_header,
     output logic                    cxl_mem_tx_valid,
     input logic                     cxl_mem_tx_done
 );
@@ -71,26 +73,16 @@ module cxl_protocol_engine
         RX_ACC_MEM      = 2'b10  // Accumulate Mem
     } e_RX_STATE;
 
-    typedef struct packed {
-        logic [255:0]           payload;
-        ucie_flit_header_pack   header;
-        logic                   valid;
-    } cxl_io_pack;
-
-    typedef struct packed {
-        logic [511:0]           payload;
-        ucie_flit_header_pack   header;
-        logic                   valid;
-    } cxl_512b_pack;
-
-    cxl_io_pack     cxl_io_fifo_out;
-    cxl_512b_pack   cxl_cache_fifo_out, cxl_mem_fifo_out;
+    pcie_tlp_pack   cxl_io_fifo_out;
+    cxl_cache_pack  cxl_cache_fifo_out;
+    cxl_mem_pack    cxl_mem_fifo_out;
     logic           cxl_io_pop, cxl_cache_pop, cxl_mem_pop;
     logic           cxl_io_empty, cxl_cache_empty, cxl_mem_empty;
     logic [7:0]     tx_rr_cnt;
     logic [1023:0]  tx_shifter;
     logic [15:0]    tx_flit_cnt, tx_current_idx;
     logic           io_conversion_ena;//pcie/IO conversion enable sign
+    ucie_flit_pack  flit_rx_reg;
 
     pcie_tlp_pack   converted_cxl_io;
     e_TX_STATE      tx_state;
@@ -104,7 +96,7 @@ module cxl_protocol_engine
     //=========================================================================
     
     // --- TX FIFOs ---
-    FIFO #(.DATA_WIDTH($bits(cxl_io_pack))) tx_fifo_io (
+    FIFO #(.DATA_WIDTH($bits(pcie_tlp_pack))) tx_fifo_io (
         .clk(clk), .rst_n(rst_n),
         .wr(cxl_io_rx_valid), .rd(cxl_io_pop),
         .w_data({cxl_io_rx_pld, cxl_io_rx_header, cxl_io_rx_valid}),
@@ -112,7 +104,7 @@ module cxl_protocol_engine
         .full(cxl_io_rx_done)
     );
 
-    FIFO #(.DATA_WIDTH($bits(cxl_512b_pack))) tx_fifo_cache (
+    FIFO #(.DATA_WIDTH($bits(cxl_cache_pack))) tx_fifo_cache (
         .clk(clk), .rst_n(rst_n),
         .wr(cxl_cache_rx_valid), .rd(cxl_cache_pop),
         .w_data({cxl_cache_rx_pld, cxl_cache_rx_header, cxl_cache_rx_valid}),
@@ -120,7 +112,7 @@ module cxl_protocol_engine
         .full(cxl_cache_rx_done)
     );
 
-    FIFO #(.DATA_WIDTH($bits(cxl_512b_pack))) tx_fifo_mem (
+    FIFO #(.DATA_WIDTH($bits(cxl_mem_pack))) tx_fifo_mem (
         .clk(clk), .rst_n(rst_n),
         .wr(cxl_mem_rx_valid), .rd(cxl_mem_pop),
         .w_data({cxl_mem_rx_pld, cxl_mem_rx_header, cxl_mem_rx_valid}),
@@ -131,8 +123,8 @@ module cxl_protocol_engine
     pcie_conversion #(
         .FLIT_WIDTH(FLIT_WIDTH), .MAX_OUTSTANDING_TLPs(MAX_OUTSTANDING_TLPs)
     )   PCIe_conversion_instan(
-        .clk           (clk), .rst_n         (rst_n), .converted_flit           (converted_cxl_io), engine_enable           (io_conversion_ena&&engine_enable),
-        .converted_tlp (converted_tlp), .raw_flit      (flit_reg_out), .raw_tlp       (cxl_io_fifo_out)     //no FIFO at FLIT receiving point
+        .clk           (clk), .rst_n         (rst_n), .converted_flit           (converted_cxl_io), .engine_enable           (io_conversion_ena&&engine_enable),
+        .converted_tlp (converted_tlp), .raw_flit      (flit_rx_reg), .raw_tlp       (cxl_io_fifo_out)
     );
 
     // --- TX State Machine ---
@@ -280,9 +272,9 @@ module cxl_protocol_engine
                 RX_IDLE: begin
                     if (fdi_rx_valid) begin
                         case (fdi_rx_header.protocol_id)
-                            PROTOCOL_PCIE: begin
-                                cxl_io_tx_pld <= fdi_rx_pld;
-                                cxl_io_tx_header <= fdi_rx_header;
+                            PROTOCOL_CXL_IO: begin
+                                flit_rx_reg.data <= fdi_rx_pld;
+                                flit_rx_reg.header <= fdi_rx_header;
                                 cxl_io_tx_valid <= 1'b1;
                             end
                             PROTOCOL_CXL_CACHE: begin
