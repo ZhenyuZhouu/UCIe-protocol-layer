@@ -1,4 +1,4 @@
-module cxl_protocol_engine 
+module cxl_protocol_engine //123456
     import ucie_pkg::*; 
 #(
     parameter FLIT_WIDTH = 256,
@@ -90,6 +90,7 @@ module cxl_protocol_engine
     logic [7:0]     tx_rr_cnt;
     logic [1023:0]  tx_shifter;
     logic [15:0]    tx_flit_cnt, tx_current_idx;
+    logic           io_conversion_ena;//pcie/IO conversion enable sign
 
     pcie_tlp_pack   converted_cxl_io;
     e_TX_STATE      tx_state;
@@ -130,8 +131,8 @@ module cxl_protocol_engine
     pcie_conversion #(
         .FLIT_WIDTH(FLIT_WIDTH), .MAX_OUTSTANDING_TLPs(MAX_OUTSTANDING_TLPs)
     )   PCIe_conversion_instan(
-        .clk           (clk), .rst_n         (rst_n), .converted_flit(converted_cxl_io),
-        .converted_tlp (converted_tlp), .raw_flit      (flit_reg_out), .raw_tlp       (cxl_io_fifo_out)
+        .clk           (clk), .rst_n         (rst_n), .converted_flit           (converted_cxl_io), engine_enable           (io_conversion_ena&&engine_enable),
+        .converted_tlp (converted_tlp), .raw_flit      (flit_reg_out), .raw_tlp       (cxl_io_fifo_out)     //no FIFO at FLIT receiving point
     );
 
     // --- TX State Machine ---
@@ -157,6 +158,7 @@ module cxl_protocol_engine
                                 2'b00   : begin
                                         if (!cxl_io_empty) begin
                                             tx_state <= TX_SEND_IO;
+                                            io_conversion_ena <= 1'b1;
                                             tx_shifter <= cxl_io_fifo_out.payload;
                                         end else if (!cxl_mem_empty) begin
                                             tx_state <= TX_SEND_MEM;
@@ -176,6 +178,7 @@ module cxl_protocol_engine
                                         end else if (!cxl_io_empty) begin
                                             tx_state <= TX_SEND_IO;
                                             tx_shifter <= cxl_io_fifo_out.payload;
+                                            io_conversion_ena <= 1'b1;
                                         end
                                 end
                                 2'b10   : begin
@@ -185,6 +188,7 @@ module cxl_protocol_engine
                                         end else if (!cxl_io_empty) begin
                                             tx_state <= TX_SEND_IO;
                                             tx_shifter <= cxl_io_fifo_out.payload;
+                                            io_conversion_ena <= 1'b1;
                                         end else if (!cxl_mem_empty) begin
                                             tx_state <= TX_SEND_MEM;
                                             tx_shifter <= cxl_mem_fifo_out.payload;
@@ -194,6 +198,7 @@ module cxl_protocol_engine
                                         if (!cxl_io_empty) begin
                                             tx_state <= TX_SEND_IO;
                                             tx_shifter <= cxl_io_fifo_out.payload;
+                                            io_conversion_ena <= 1'b1;
                                         end else if (!cxl_mem_empty) begin
                                             tx_state <= TX_SEND_MEM;
                                             tx_shifter <= cxl_mem_fifo_out.payload;
