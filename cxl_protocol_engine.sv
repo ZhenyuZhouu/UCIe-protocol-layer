@@ -1,4 +1,4 @@
-module cxl_protocol_engine //123456
+module cxl_protocol_engine //123456789
     import ucie_pkg::*; 
 #(
     parameter FLIT_WIDTH = 256,
