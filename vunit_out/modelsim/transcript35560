@@ -1,0 +1,18 @@
+# do {D:\Python313\Lib\site-packages\vunit\sim_if\tcl_read_eval_loop.tcl}
+# ** Note: (vsim-220) 'modelsim.ini' is used as the ini file.
+# ** Warning: (vsim-222) -modelsimini will be deprecated in future releases. Please use -ini instead.
+# vsim -modelsimini D:/UCIe/UCIe_protocol_layer/vunit_out/modelsim/modelsim.ini -wlf D:/UCIe/UCIe_protocol_layer/vunit_out/test_output/lib.tb_pcie_engine.test_flit_to_tlp_8d4a5f00958d854e1363dbaa3041778dc0b51bc1/modelsim/vsim.wlf -quiet -t ps -onfinish stop lib.tb_pcie_engine -L vunit_lib -L lib -g/tb_pcie_engine/runner_cfg="active python runner : true,enabled_test_cases : test_flit_to_tlp,output path : D::/UCIe/UCIe_protocol_layer/vunit_out/test_output/lib.tb_pcie_engine.test_flit_to_tlp_8d4a5f00958d854e1363dbaa3041778dc0b51bc1/,tb path : D::/UCIe/UCIe_protocol_layer/,use_color : true" 
+# Start time: 16:16:00 on Jan 22,2026
+# ** Note: (vsim-3812) Design is being optimized...
+# ** Note: (vopt-220) 'D:/UCIe/UCIe_protocol_layer/vunit_out/modelsim/modelsim.ini' is used as the ini file.
+# ** Warning: D:\UCIe\UCIe_protocol_layer\pcie_protocol_engine.sv(15): (vopt-13314) Defaulting port 'tlp_rx_header' kind to 'var' rather than 'wire' due to default compile option setting of -svinputport=relaxed.
+# ** Error (suppressible): D:\UCIe\UCIe_protocol_layer\pcie_protocol_engine.sv(223): (vopt-7061) Variable 'outstanding_cnt' driven in an always_ff block, may not be driven by any other process. See D:\UCIe\UCIe_protocol_layer\pcie_protocol_engine.sv(191).
+# ** Warning: D:\UCIe\UCIe_protocol_layer\tb_pcie_engine.sv(105): (vopt-3838) Variable 'fdi_rx_header' written by continuous and procedural assignments. 
+# One of the assignments is implicit. See D:\UCIe\UCIe_protocol_layer\tb_pcie_engine.sv(67). 
+# ** Error (suppressible): D:\UCIe\UCIe_protocol_layer\tb_pcie_engine.sv(110): (vopt-12003) Variable 'fdi_rx_header' written by continuous and procedural assignments. See D:\UCIe\UCIe_protocol_layer\tb_pcie_engine.sv(67). 
+# Optimization failed
+# ** Error: (vopt-2064) Compiler back-end code generation process terminated due to previous errors with code 12.
+# ** Note: (vsim-12126) Error and warning message counts have been restored: Errors=3, Warnings=3.
+# Error loading design
+# End time: 16:16:01 on Jan 22,2026, Elapsed time: 0:00:01
+# Errors: 3, Warnings: 3

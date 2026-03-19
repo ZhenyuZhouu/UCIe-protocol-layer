@@ -1,0 +1,24 @@
+# ** Note: (vsim-220) 'modelsim.ini' is used as the ini file.
+# ** Warning: (vsim-222) -modelsimini will be deprecated in future releases. Please use -ini instead.
+# vsim -modelsimini D:/UCIe/UCIe_protocol_layer/vunit_out/modelsim/modelsim.ini -wlf D:/UCIe/UCIe_protocol_layer/vunit_out/test_output/lib.tb_pcie_engine.test_tlp_to_flit_22a4a9a94caa59f38769944efe47d7dfdeefe1de/modelsim/vsim.wlf -quiet -t ps -onfinish stop lib.tb_pcie_engine -L vunit_lib -L lib -g/tb_pcie_engine/runner_cfg="active python runner : true,enabled_test_cases : test_tlp_to_flit,output path : D::/UCIe/UCIe_protocol_layer/vunit_out/test_output/lib.tb_pcie_engine.test_tlp_to_flit_22a4a9a94caa59f38769944efe47d7dfdeefe1de/,tb path : D::/UCIe/UCIe_protocol_layer/,use_color : true" 
+# Start time: 10:55:40 on Jan 23,2026
+# ** Note: (vsim-8009) Loading existing optimized design _opt
+# //  Questa Altera Starter FPGA Edition-64
+# //  Version 2025.2 win64 May 31 2025
+# //
+# // Unpublished work. Copyright 2025 Siemens
+# //
+# // This material contains trade secrets or otherwise confidential information
+# // owned by Siemens Industry Software Inc. or its affiliates (collectively,
+# // "SISW"), or its licensors. Access to and use of this information is strictly
+# // limited as set forth in the Customer's applicable agreements with SISW.
+# //
+# // This material may not be copied, distributed, or otherwise disclosed outside
+# // of the Customer's facilities without the express written permission of SISW,
+# // and may not be used in any way not expressly authorized by SISW.
+# //
+# Running TLP to FLIT test...
+# Sending PCIe TLP...
+# Success: FLIT output detected!
+# Break in Function vunit_pkg/test_runner::cleanup at D:/Python313/Lib/site-packages/vunit/verilog/vunit_pkg.sv line 138
+# Stopped at D:/Python313/Lib/site-packages/vunit/verilog/vunit_pkg.sv line 138

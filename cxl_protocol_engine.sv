@@ -1,0 +1,324 @@
+module cxl_protocol_engine 
+    import ucie_pkg::*; 
+#(
+    parameter FLIT_WIDTH = 256,
+    parameter MAX_OUTSTANDING_TLPs = 32
+)
+(
+    input logic                     engine_enable,
+    input logic                     clk,    
+    input logic                     rst_n, 
+
+    // FDI Interface
+    input logic [FLIT_WIDTH-1:0]    fdi_rx_pld,
+    input ucie_flit_header_pack     fdi_rx_header,
+    input logic                     fdi_rx_valid,
+    output logic                    fdi_rx_done, 
+
+    output logic [FLIT_WIDTH-1:0]   fdi_tx_pld,
+    output ucie_flit_header_pack    fdi_tx_header,
+    output logic                    fdi_tx_valid,
+    input logic                     fdi_tx_done, 
+
+    // CXL.io (PCIe)
+    input logic [255:0]             cxl_io_rx_pld, 
+    input ucie_flit_header_pack     cxl_io_rx_header,   //需要新的header类型
+    input logic                     cxl_io_rx_valid,
+    output logic                    cxl_io_rx_done,
+
+    output logic [255:0]            cxl_io_tx_pld,
+    output pcie_tlp_header_pack     cxl_io_tx_header,
+    output logic                    cxl_io_tx_valid,
+    input logic                     cxl_io_tx_done,
+
+    // CXL.cache
+    input logic [511:0]             cxl_cache_rx_pld,
+    input ucie_flit_header_pack     cxl_cache_rx_header,
+    input logic                     cxl_cache_rx_valid,
+    output logic                    cxl_cache_rx_done,
+
+    output logic [511:0]            cxl_cache_tx_pld,
+    output ucie_flit_header_pack    cxl_cache_tx_header,
+    output logic                    cxl_cache_tx_valid,
+    input logic                     cxl_cache_tx_done,
+
+    // CXL.mem     
+    input logic [511:0]             cxl_mem_rx_pld,
+    input ucie_flit_header_pack     cxl_mem_rx_header,
+    input logic                     cxl_mem_rx_valid,
+    output logic                    cxl_mem_rx_done,
+
+    output logic [511:0]            cxl_mem_tx_pld,
+    output ucie_flit_header_pack    cxl_mem_tx_header,
+    output logic                    cxl_mem_tx_valid,
+    input logic                     cxl_mem_tx_done
+);
+
+    // =========================================================================
+    //  Internal Structures & States
+    // =========================================================================
+
+    typedef enum logic [1:0] {
+        TX_IDLE         = 2'b00,
+        TX_SEND_IO      = 2'b01,
+        TX_SEND_CACHE   = 2'b10,
+        TX_SEND_MEM     = 2'b11
+    } e_TX_STATE;
+
+    typedef enum logic [1:0] {
+        RX_IDLE         = 2'b00,
+        RX_ACC_CACHE    = 2'b01, // Accumulate Cache (Wait for 2nd flit)
+        RX_ACC_MEM      = 2'b10  // Accumulate Mem
+    } e_RX_STATE;
+
+    typedef struct packed {
+        logic [255:0]           payload;
+        ucie_flit_header_pack   header;
+        logic                   valid;
+    } cxl_io_pack;
+
+    typedef struct packed {
+        logic [511:0]           payload;
+        ucie_flit_header_pack   header;
+        logic                   valid;
+    } cxl_512b_pack;
+
+    cxl_io_pack     cxl_io_fifo_out;
+    cxl_512b_pack   cxl_cache_fifo_out, cxl_mem_fifo_out;
+    logic           cxl_io_pop, cxl_cache_pop, cxl_mem_pop;
+    logic           cxl_io_empty, cxl_cache_empty, cxl_mem_empty;
+    logic [7:0]     tx_rr_cnt;
+    logic [1023:0]  tx_shifter;
+    logic [15:0]    tx_flit_cnt, tx_current_idx;
+
+    pcie_tlp_pack   converted_cxl_io;
+    e_TX_STATE      tx_state;
+
+    e_RX_STATE      rx_state;
+    logic [255:0]   rx_temp_buffer;
+    ucie_flit_header_pack rx_temp_header;
+
+    //=========================================================================
+    // TX PATH (CXL -> FDI) - Arbitration & Fragmentation
+    //=========================================================================
+    
+    // --- TX FIFOs ---
+    FIFO #(.DATA_WIDTH($bits(cxl_io_pack))) tx_fifo_io (
+        .clk(clk), .rst_n(rst_n),
+        .wr(cxl_io_rx_valid), .rd(cxl_io_pop),
+        .w_data({cxl_io_rx_pld, cxl_io_rx_header, cxl_io_rx_valid}),
+        .empty(cxl_io_empty), .r_data(cxl_io_fifo_out),
+        .full(cxl_io_rx_done)
+    );
+
+    FIFO #(.DATA_WIDTH($bits(cxl_512b_pack))) tx_fifo_cache (
+        .clk(clk), .rst_n(rst_n),
+        .wr(cxl_cache_rx_valid), .rd(cxl_cache_pop),
+        .w_data({cxl_cache_rx_pld, cxl_cache_rx_header, cxl_cache_rx_valid}),
+        .empty(cxl_cache_empty), .r_data(cxl_cache_fifo_out),
+        .full(cxl_cache_rx_done)
+    );
+
+    FIFO #(.DATA_WIDTH($bits(cxl_512b_pack))) tx_fifo_mem (
+        .clk(clk), .rst_n(rst_n),
+        .wr(cxl_mem_rx_valid), .rd(cxl_mem_pop),
+        .w_data({cxl_mem_rx_pld, cxl_mem_rx_header, cxl_mem_rx_valid}),
+        .empty(cxl_mem_empty), .r_data(cxl_mem_fifo_out),
+        .full(cxl_mem_rx_done)
+    );
+
+    pcie_conversion #(
+        .FLIT_WIDTH(FLIT_WIDTH), .MAX_OUTSTANDING_TLPs(MAX_OUTSTANDING_TLPs)
+    )   PCIe_conversion_instan(
+        .clk           (clk), .rst_n         (rst_n), .converted_flit(converted_cxl_io),
+        .converted_tlp (converted_tlp), .raw_flit      (flit_reg_out), .raw_tlp       (cxl_io_fifo_out)
+    );
+
+    // --- TX State Machine ---
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            tx_state <= TX_IDLE;
+            tx_rr_cnt <= 0;
+            fdi_tx_valid <= 0;
+            cxl_io_pop <= 0; 
+            cxl_cache_pop <= 0; 
+            cxl_mem_pop <= 0;
+        end else if (engine_enable) begin
+            // Defaults
+            cxl_io_pop <= 0; 
+            cxl_cache_pop <= 0; 
+            cxl_mem_pop <= 0;
+            fdi_tx_valid <= 0; 
+            case (tx_state)
+                TX_IDLE: begin
+                    tx_current_idx <= 0;
+                    tx_rr_cnt <= tx_rr_cnt + 1;
+                            case (tx_rr_cnt[1:0])
+                                2'b00   : begin
+                                        if (!cxl_io_empty) begin
+                                            tx_state <= TX_SEND_IO;
+                                            tx_shifter <= cxl_io_fifo_out.payload;
+                                        end else if (!cxl_mem_empty) begin
+                                            tx_state <= TX_SEND_MEM;
+                                            tx_shifter <= cxl_mem_fifo_out.payload;
+                                        end else if (!cxl_cache_empty) begin
+                                            tx_state <= TX_SEND_CACHE;
+                                            tx_shifter <= cxl_cache_fifo_out.payload;
+                                        end
+                                end
+                                2'b01   : begin
+                                        if (!cxl_mem_empty) begin
+                                            tx_state <= TX_SEND_MEM;
+                                            tx_shifter <= cxl_mem_fifo_out.payload;
+                                        end else if (!cxl_cache_empty) begin
+                                            tx_state <= TX_SEND_CACHE;
+                                            tx_shifter <= cxl_cache_fifo_out.payload;
+                                        end else if (!cxl_io_empty) begin
+                                            tx_state <= TX_SEND_IO;
+                                            tx_shifter <= cxl_io_fifo_out.payload;
+                                        end
+                                end
+                                2'b10   : begin
+                                        if (!cxl_cache_empty) begin
+                                            tx_state <= TX_SEND_CACHE;
+                                            tx_shifter <= cxl_cache_fifo_out.payload;
+                                        end else if (!cxl_io_empty) begin
+                                            tx_state <= TX_SEND_IO;
+                                            tx_shifter <= cxl_io_fifo_out.payload;
+                                        end else if (!cxl_mem_empty) begin
+                                            tx_state <= TX_SEND_MEM;
+                                            tx_shifter <= cxl_mem_fifo_out.payload;
+                                        end
+                                end
+                                default : begin
+                                        if (!cxl_io_empty) begin
+                                            tx_state <= TX_SEND_IO;
+                                            tx_shifter <= cxl_io_fifo_out.payload;
+                                        end else if (!cxl_mem_empty) begin
+                                            tx_state <= TX_SEND_MEM;
+                                            tx_shifter <= cxl_mem_fifo_out.payload;
+                                        end else if (!cxl_cache_empty) begin
+                                            tx_state <= TX_SEND_CACHE;
+                                            tx_shifter <= cxl_cache_fifo_out.payload;
+                                        end
+                            endcase
+                end
+
+                TX_SEND_IO: begin    //todo: modulise logical part of pcie and instantialize it here
+                    fdi_tx_valid <= 1;
+                    fdi_tx_pld <= converted_cxl_io.data;
+                    fdi_tx_header <= converted_cxl_io.header;
+                    if (fdi_tx_done) begin
+                        cxl_io_pop <= 1;
+                        tx_state <= TX_IDLE;
+                    end
+                end
+
+                TX_SEND_CACHE: begin
+                    fdi_tx_valid <= 1;
+                    fdi_tx_header <= cxl_cache_fifo_out.header;
+                    
+                    if (tx_current_idx == 0) begin
+                        fdi_tx_pld <= tx_shifter[255:0];
+                        if (fdi_tx_done) begin 
+                            tx_current_idx <= 1;
+                        end
+                    end else begin
+                        fdi_tx_pld <= tx_shifter[511:256];
+                        if (fdi_tx_done) begin
+                            cxl_cache_pop <= 1;
+                            tx_state <= TX_IDLE;
+                        end
+                    end
+                end
+
+                TX_SEND_MEM: begin
+                    // Similar to CACHE (2 cycles for 512 bits)
+                    fdi_tx_valid <= 1;
+                    fdi_tx_header <= cxl_mem_fifo_out.header;
+                    if (tx_current_idx == 0) begin
+                        fdi_tx_pld <= tx_shifter[255:0];
+                        if (fdi_tx_done) tx_current_idx <= 1;
+                    end else begin
+                        fdi_tx_pld <= tx_shifter[511:256];
+                        if (fdi_tx_done) begin
+                            cxl_mem_pop <= 1;
+                            tx_state <= TX_IDLE;
+                        end
+                    end
+                end
+            endcase
+        end
+    end
+
+    //=========================================================================
+    // RX PATH (FDI -> CXL) - Demux & Reassembly
+    //=========================================================================
+
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            rx_state <= RX_IDLE;
+            fdi_rx_done <= 0;
+            
+            cxl_io_tx_valid <= 0;
+            cxl_cache_tx_valid <= 0;
+            cxl_mem_tx_valid <= 0;
+            
+            rx_temp_buffer <= 0;
+        end else if (engine_enable) begin
+            cxl_io_tx_valid <= 0;
+            cxl_cache_tx_valid <= 0;
+            cxl_mem_tx_valid <= 0;
+            fdi_rx_done <= 1'b1; 
+
+            case (rx_state)
+                RX_IDLE: begin
+                    if (fdi_rx_valid) begin
+                        case (fdi_rx_header.protocol_id)
+                            PROTOCOL_PCIE: begin
+                                cxl_io_tx_pld <= fdi_rx_pld;
+                                cxl_io_tx_header <= fdi_rx_header;
+                                cxl_io_tx_valid <= 1'b1;
+                            end
+                            PROTOCOL_CXL_CACHE: begin
+                                rx_temp_buffer <= fdi_rx_pld;
+                                rx_temp_header <= fdi_rx_header; 
+                                rx_state <= RX_ACC_CACHE;
+                            end
+
+                            PROTOCOL_CXL_MEM: begin
+                                rx_temp_buffer <= fdi_rx_pld;
+                                rx_temp_header <= fdi_rx_header;
+                                rx_state <= RX_ACC_MEM;
+                            end
+                            
+                            default: begin
+                            end
+                        endcase
+                    end
+                end
+
+                RX_ACC_CACHE: begin
+                    if (fdi_rx_valid) begin
+                        cxl_cache_tx_pld <= {fdi_rx_pld, rx_temp_buffer};
+                        cxl_cache_tx_header <= rx_temp_header;
+                        cxl_cache_tx_valid <= 1'b1;
+                        
+                        rx_state <= RX_IDLE;
+                    end
+                end
+
+                RX_ACC_MEM: begin
+                    if (fdi_rx_valid) begin
+                        cxl_mem_tx_pld <= {fdi_rx_pld, rx_temp_buffer};
+                        cxl_mem_tx_header <= rx_temp_header;
+                        cxl_mem_tx_valid <= 1'b1;
+                        rx_state <= RX_IDLE;
+                    end
+                end
+
+            endcase
+        end
+    end
+
+endmodule

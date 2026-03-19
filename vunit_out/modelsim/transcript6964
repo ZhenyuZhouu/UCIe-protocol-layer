@@ -1,0 +1,87 @@
+# do {D:\Python313\Lib\site-packages\vunit\sim_if\tcl_read_eval_loop.tcl}
+# ** Note: (vsim-220) 'modelsim.ini' is used as the ini file.
+# ** Warning: (vsim-222) -modelsimini will be deprecated in future releases. Please use -ini instead.
+# vsim -modelsimini D:/UCIe/UCIe_protocol_layer/vunit_out/modelsim/modelsim.ini -wlf D:/UCIe/UCIe_protocol_layer/vunit_out/test_output/lib.tb_pcie_engine.test_tlp_to_flit_22a4a9a94caa59f38769944efe47d7dfdeefe1de/modelsim/vsim.wlf -quiet -t ps -onfinish stop lib.tb_pcie_engine -L vunit_lib -L lib -g/tb_pcie_engine/runner_cfg="active python runner : true,enabled_test_cases : test_tlp_to_flit,output path : D::/UCIe/UCIe_protocol_layer/vunit_out/test_output/lib.tb_pcie_engine.test_tlp_to_flit_22a4a9a94caa59f38769944efe47d7dfdeefe1de/,tb path : D::/UCIe/UCIe_protocol_layer/,use_color : true" 
+# Start time: 22:08:26 on Jan 22,2026
+# ** Note: (vsim-3812) Design is being optimized...
+# ** Note: (vopt-220) 'D:/UCIe/UCIe_protocol_layer/vunit_out/modelsim/modelsim.ini' is used as the ini file.
+# ** Warning: D:\UCIe\UCIe_protocol_layer\pcie_protocol_engine.sv(19): (vopt-13314) Defaulting port 'tlp_rx_header' kind to 'var' rather than 'wire' due to default compile option setting of -svinputport=relaxed.
+# ** Warning: D:\UCIe\UCIe_protocol_layer\pcie_protocol_engine.sv(34): (vopt-13314) Defaulting port 'fdi_rx_header' kind to 'var' rather than 'wire' due to default compile option setting of -svinputport=relaxed.
+# ** Note: (vsim-12126) Error and warning message counts have been restored: Errors=0, Warnings=3.
+# //  Questa Altera Starter FPGA Edition-64
+# //  Version 2025.2 win64 May 31 2025
+# //
+# // Unpublished work. Copyright 2025 Siemens
+# //
+# // This material contains trade secrets or otherwise confidential information
+# // owned by Siemens Industry Software Inc. or its affiliates (collectively,
+# // "SISW"), or its licensors. Access to and use of this information is strictly
+# // limited as set forth in the Customer's applicable agreements with SISW.
+# //
+# // This material may not be copied, distributed, or otherwise disclosed outside
+# // of the Customer's facilities without the express written permission of SISW,
+# // and may not be used in any way not expressly authorized by SISW.
+# //
+# Running TLP to FLIT test...
+# Sending PCIe TLP...
+# ** Error: CHECK_EQUAL failed! Got fdi_tx_done_ack=0 expected 1. Error: FLIT output not detected
+#    Time: 155 ns  Scope: tb_pcie_engine File: D:/UCIe/UCIe_protocol_layer/tb_pcie_engine.sv Line: 146
+# Break at D:/UCIe/UCIe_protocol_layer/tb_pcie_engine.sv line 146
+# Stopped at D:/UCIe/UCIe_protocol_layer/tb_pcie_engine.sv line 146
+# 
+# Test Run Failed!
+# 
+# Stack trace result from 'tb' command
+#  D:/UCIe/UCIe_protocol_layer/tb_pcie_engine.sv 146 return [address 0x7ff4f615e478]  
+# 
+# 
+# Surrounding code from 'see' command
+#   141 :             fdi_tx_valid_req <= 1'b1;
+#   142 :             @(posedge clk);
+#   143 :             
+#   144 :             // 【修改 3】使用宏 `CHECK_TRUE 代替 check.check_true
+#   145 :             // 判断信号是否等于 1'b1，效果等同于 check_true
+# ->146 :             `CHECK_EQUAL(fdi_tx_done_ack, 1'b1, "Error: FLIT output not detected");
+#   147 :             
+#   148 :             fdi_tx_valid_req <= 1'b0;
+#   149 :         end
+#   150 : 
+# 
+# End time: 22:08:28 on Jan 22,2026, Elapsed time: 0:00:02
+# Errors: 1, Warnings: 3
+# ** Note: (vsim-220) 'modelsim.ini' is used as the ini file.
+# ** Warning: (vsim-222) -modelsimini will be deprecated in future releases. Please use -ini instead.
+# vsim -modelsimini D:/UCIe/UCIe_protocol_layer/vunit_out/modelsim/modelsim.ini -wlf D:/UCIe/UCIe_protocol_layer/vunit_out/test_output/lib.tb_pcie_engine.test_flit_to_tlp_8d4a5f00958d854e1363dbaa3041778dc0b51bc1/modelsim/vsim.wlf -quiet -t ps -onfinish stop lib.tb_pcie_engine -L vunit_lib -L lib -g/tb_pcie_engine/runner_cfg="active python runner : true,enabled_test_cases : test_flit_to_tlp,output path : D::/UCIe/UCIe_protocol_layer/vunit_out/test_output/lib.tb_pcie_engine.test_flit_to_tlp_8d4a5f00958d854e1363dbaa3041778dc0b51bc1/,tb path : D::/UCIe/UCIe_protocol_layer/,use_color : true" 
+# Start time: 22:08:28 on Jan 22,2026
+# ** Note: (vsim-3812) Design is being optimized...
+# ** Note: (vopt-220) 'D:/UCIe/UCIe_protocol_layer/vunit_out/modelsim/modelsim.ini' is used as the ini file.
+# ** Warning: D:\UCIe\UCIe_protocol_layer\pcie_protocol_engine.sv(19): (vopt-13314) Defaulting port 'tlp_rx_header' kind to 'var' rather than 'wire' due to default compile option setting of -svinputport=relaxed.
+# ** Warning: D:\UCIe\UCIe_protocol_layer\pcie_protocol_engine.sv(34): (vopt-13314) Defaulting port 'fdi_rx_header' kind to 'var' rather than 'wire' due to default compile option setting of -svinputport=relaxed.
+# ** Note: (vsim-12126) Error and warning message counts have been restored: Errors=0, Warnings=3.
+# Running FLIT to TLP test...
+# Sending UCIe FLIT...
+# ** Error: CHECK_EQUAL failed! Got tlp_tx_header.tag=0 expected 10. Tag mismatch!
+#    Time: 155 ns  Scope: tb_pcie_engine File: D:/UCIe/UCIe_protocol_layer/tb_pcie_engine.sv Line: 170
+# Break at D:/UCIe/UCIe_protocol_layer/tb_pcie_engine.sv line 170
+# Stopped at D:/UCIe/UCIe_protocol_layer/tb_pcie_engine.sv line 170
+# 
+# Test Run Failed!
+# 
+# Stack trace result from 'tb' command
+#  D:/UCIe/UCIe_protocol_layer/tb_pcie_engine.sv 170 return [address 0x7ff4f615eeda]  
+# 
+# 
+# Surrounding code from 'see' command
+#   165 :             @(posedge clk);
+#   166 :             tlp_tx_valid <= 1'b1;
+#   167 :             @(posedge clk);
+#   168 :             
+#   169 :             // 【修改 4】使用宏 `CHECK_EQUAL 代替 check.check_equal
+# ->170 :             `CHECK_EQUAL(tlp_tx_header.tag, 6'd10, "Tag mismatch!");
+#   171 :             
+#   172 :             tlp_tx_valid <= 1'b0;
+#   173 :         end
+#   174 : 
+# 
+# End time: 22:08:29 on Jan 22,2026, Elapsed time: 0:00:01
+# Errors: 1, Warnings: 3

@@ -1,0 +1,7 @@
+1 9 vunit_pkg 4 fast 60 D:/UCIe/UCIe_protocol_layer/vunit_out/modelsim/libraries/lib 0 0 131072 0 755 0
+1 8 ucie_pkg 4 fast 60 D:/UCIe/UCIe_protocol_layer/vunit_out/modelsim/libraries/lib 0 0 0 0 55 0
+1 22 tb_pcie_engine_sv_unit 4 fast 60 D:/UCIe/UCIe_protocol_layer/vunit_out/modelsim/libraries/lib 0 0 0 131072 0 0
+1 4 FIFO 4 fast 60 D:/UCIe/UCIe_protocol_layer/vunit_out/modelsim/libraries/lib 0 0 0 0 234 0
+1 4 FIFO 7 fast__1 60 D:/UCIe/UCIe_protocol_layer/vunit_out/modelsim/libraries/lib 0 0 0 0 234 0
+1 20 pcie_protocol_engine 4 fast 60 D:/UCIe/UCIe_protocol_layer/vunit_out/modelsim/libraries/lib 0 0 131072 0 1174 0
+1 14 tb_pcie_engine 4 fast 60 D:/UCIe/UCIe_protocol_layer/vunit_out/modelsim/libraries/lib 0 0 262144 131072 1649 0

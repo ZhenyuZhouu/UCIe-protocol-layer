@@ -1,0 +1,12 @@
+# do {D:\Python313\Lib\site-packages\vunit\sim_if\tcl_read_eval_loop.tcl}
+# vsim -modelsimini D:/UCIe/UCIe_protocol_layer/vunit_out/modelsim/modelsim.ini -wlf D:/UCIe/UCIe_protocol_layer/vunit_out/test_output/lib.tb_pcie_engine.test_flit_to_tlp_8d4a5f00958d854e1363dbaa3041778dc0b51bc1/modelsim/vsim.wlf -quiet -t ps -onfinish stop lib.tb_pcie_engine -L vunit_lib -L lib -g/tb_pcie_engine/runner_cfg="active python runner : true,enabled_test_cases : test_flit_to_tlp,output path : D::/UCIe/UCIe_protocol_layer/vunit_out/test_output/lib.tb_pcie_engine.test_flit_to_tlp_8d4a5f00958d854e1363dbaa3041778dc0b51bc1/,tb path : D::/UCIe/UCIe_protocol_layer/,use_color : true" 
+# Start time: 15:48:25 on Jan 16,2026
+# ** Error: (vsim-3043) D:/UCIe/UCIe_protocol_layer/tb_pcie_engine.sv(135): Unresolved reference to 'check'.
+#    Time: 0 ps  Iteration: 0  Instance: /tb_pcie_engine File: D:/UCIe/UCIe_protocol_layer/tb_pcie_engine.sv
+# ** Warning: (vsim-3015) D:/UCIe/UCIe_protocol_layer/pcie_protocol_engine.sv(136): [PCDPC] - Port size (544) does not match connection size (298) for port 'w_data'. The port definition is at: D:/UCIe/UCIe_protocol_layer/FIFO.sv(11).
+#    Time: 0 ps  Iteration: 0  Instance: /tb_pcie_engine/dut/FIFO_inst2 File: D:/UCIe/UCIe_protocol_layer/FIFO.sv
+# ** Warning: (vsim-3015) D:/UCIe/UCIe_protocol_layer/pcie_protocol_engine.sv(136): [PCDPC] - Port size (544) does not match connection size (298) for port 'r_data'. The port definition is at: D:/UCIe/UCIe_protocol_layer/FIFO.sv(14).
+#    Time: 0 ps  Iteration: 0  Instance: /tb_pcie_engine/dut/FIFO_inst2 File: D:/UCIe/UCIe_protocol_layer/FIFO.sv
+# Error loading design
+# End time: 15:48:25 on Jan 16,2026, Elapsed time: 0:00:00
+# Errors: 1, Warnings: 2
