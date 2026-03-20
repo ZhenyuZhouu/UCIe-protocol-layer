@@ -16,6 +16,7 @@ import ucie_pkg::*;
     input pcie_tlp_header_pack  tlp_rx_header,
     input logic                 tlp_rx_valid,
     output logic                tlp_rx_done,
+    output logic                tlp_tx_eop, //end of packet
     
     output logic [255:0]        tlp_tx_pld,
     output pcie_tlp_header_pack tlp_tx_header,
@@ -132,8 +133,8 @@ import ucie_pkg::*;
     pcie_conversion #(
         .FLIT_WIDTH(FLIT_WIDTH), .MAX_OUTSTANDING_TLPs(MAX_OUTSTANDING_TLPs)
     )   PCIe_conversion_instan(
-        .clk           (clk), .rst_n         (rst_n), .converted_flit(converted_flit),
-        .converted_tlp (converted_tlp), .raw_flit      (flit_reg_out), .raw_tlp       (tlp_reg_out)
+        .clk           (clk), .rst_n         (rst_n), .converted_flit(converted_flit),.engine_enable    (engine_enable),
+        .converted_tlp (converted_tlp), .raw_flit      (flit_reg_out), .raw_tlp       (tlp_reg_out), .converted_tlp_eop(tlp_tx_eop)
     );
 
    //  //=============================================================

@@ -7,7 +7,8 @@ import ucie_pkg::*;
 	input ucie_flit_pack	raw_flit,
 	input pcie_tlp_pack		raw_tlp,
 	output ucie_flit_pack  	converted_flit,
-	output pcie_tlp_pack	converted_tlp
+	output pcie_tlp_pack	converted_tlp,
+    output logic            converted_tlp_eop
 );
 	typedef struct packed {
         logic                  valid;
@@ -27,24 +28,20 @@ import ucie_pkg::*;
     logic           req_remove_outstanding;
     logic [15:0]    req_remove_tag;
 
-    logic [$clog2(4096):0] base_idx;
     logic [15:0]    total_byte, total_flit, flit_idx;
 
-    ucie_flit_pack  current_flit;
-    pcie_tlp_pack   current_tlp; 
 
 
 	//-------------------------------------------------------------
     // combinatorial
     //-------------------------------------------------------------
     always_comb begin
-        total_byte = (current_tlp.header.typ == TLP_MEM_READ_64 || 
-                    current_tlp.header.typ == TLP_MEM_WRITE_64) ? (current_tlp.header.length*4 +16) : 
-                    (current_tlp.header.length*4 +12);
+        total_byte = (raw_tlp.header.typ == TLP_MEM_READ_64 || 
+                    raw_tlp.header.typ == TLP_MEM_WRITE_64) ? (raw_tlp.header.length*4 +16) : 
+                    (raw_tlp.header.length*4 +12);
         
         // 防止除以 0 风险，虽然这里 FLIT_WIDTH 是常数
         total_flit = (total_byte+(FLIT_WIDTH/8)-1)/(FLIT_WIDTH/8);
-        base_idx = flit_idx*FLIT_WIDTH; // 注意：Verilog slice 是 [base +: width] 或 [base -: width]
     end
     
     always_ff @(posedge clk or negedge rst_n) begin
@@ -117,7 +114,6 @@ import ucie_pkg::*;
         end else if (engine_enable) begin
             req_add_outstanding <= 1'b0;
 
-            current_tlp <= tlp_reg_out;
             
             if (!rx_tlp_fifo_empty) begin 
                 if (total_flit == 1) begin
@@ -140,16 +136,16 @@ import ucie_pkg::*;
                 
                 converted_flit.header.protocol_id <= PROTOCOL_PCIE; 
                 converted_flit.header.fmt <= FLIT_68B_STD;
-                converted_flit.data <= current_tlp.data[(base_idx + FLIT_WIDTH - 1) -: FLIT_WIDTH]; 
+                converted_flit.data <= raw_tlp.data; 
                 converted_flit.valid <= 1'b1;
-                converted_flit.timestamp <= current_tlp.timestamp;
+                converted_flit.timestamp <= raw_tlp.timestamp;
                 
-                if ((current_tlp.header.typ == TLP_MEM_READ_32 || current_tlp.header.typ == TLP_MEM_READ_64) && flit_idx == 0) begin
+                if ((raw_tlp.header.typ == TLP_MEM_READ_32 || raw_tlp.header.typ == TLP_MEM_READ_64) && flit_idx == 0) begin
                     if (outstanding_cnt < MAX_OUTSTANDING_TLPs) begin
                         req_add_outstanding <= 1'b1;
                         req_add_data.valid <= 1'b1;
-                        req_add_data.timestamp <= current_tlp.timestamp;
-                        req_add_data.tag <= current_tlp.header.tag;
+                        req_add_data.timestamp <= raw_tlp.timestamp;
+                        req_add_data.tag <= raw_tlp.header.tag;
                     end
                 end
             end else begin
@@ -161,40 +157,105 @@ import ucie_pkg::*;
     // =============================================================
     // Flit to TLP conversion
     // =============================================================
-   always_ff @(posedge clk or negedge rst_n) begin
-        if (!rst_n) begin
+    typedef enum logic {
+        RX_IDLE,
+        RX_PAYLOAD
+    } rx_state_t;
+
+    rx_state_t          rx_state;
+    logic [15:0]        total_tlp;
+    logic [15:0]        remain_tlp;
+
+    always_comb begin
+        if (raw_flit.header.typ == TLP_MEM_WRITE_64) begin
+            total_tlp = ((raw_flit.header.length*4)+16)/32;
+    end else begin
+           total_tlp = ((raw_flit.header.length*4)+12)/32; 
+    end
+
+
+    always_ff @(posedge clk or negedge rst_n) begin
+        if(~rst_n) begin
             req_remove_outstanding <= 1'b0;
             req_remove_tag <= '0;
             converted_tlp <= '0;
-            current_flit <= '0;
+            converted_tlp_eop <= '0
+            rx_state <= RX_IDLE;
+            remain_tlp <= 0;
         end else if (engine_enable) begin
             req_remove_outstanding <= 1'b0;
-            
-            converted_tlp.valid <= 1'b0; 
-
+            converted_tlp.valid <= 1'b0;
+            converted_tlp_eop <= 1'b0;
             if (!rx_flit_fifo_empty) begin
-                current_flit <= flit_reg_out;
-
-                if(flit_reg_out.valid && (flit_reg_out.header.protocol_id == PROTOCOL_PCIE)) begin
-                    
-                    // reconstruct TLP DATA
-                    converted_tlp.data <= flit_reg_out.data; 
-                    
-                    // reconstruct TLP header
-                    converted_tlp.header.length <= flit_reg_out.data[97:88];
-                    converted_tlp.header.typ <= tlp_typ_pack'(flit_reg_out.data[87:83]);
-                    converted_tlp.header.tag <= flit_reg_out.data[102:98];
-                    
-                    converted_tlp.valid <= 1'b1;
-                    converted_tlp.timestamp <= flit_reg_out.timestamp;
-                    
-                    if (tlp_typ_pack'(flit_reg_out.data[87:83]) == TLP_COMPLETION || 
-                        tlp_typ_pack'(flit_reg_out.data[87:83]) == TLP_COMPLETION_D) begin
-                        req_remove_outstanding <= 1'b1;
-                        req_remove_tag <= flit_reg_out.data[102:98]; 
+                if (rx_state == RX_IDLE) begin
+                    converted_tlp.header.length <= raw_flit.data[97:88];
+                    converted_tlp.header.typ <= tlp_typ_pack'(raw_flit.data[87:83]);
+                    converted_tlp.header.tag <= raw_flit.data[102:98];
+                    if (total_tlp <= 1) begin
+                        converted_tlp_eop <= 1'b1;
+                        rx_state <= RX_IDLE;
+                        converted_tlp.data <= raw_flit.data;
+                        converted_tlp.valid <= 1'b1;
+                    end else begin
+                        remain_tlp <= total_tlp;
+                        converted_tlp_eop <= 1'b0;
+                        rx_state <= RX_PAYLOAD;
+                        converted_tlp.data <= raw_flit.data;
+                        converted_tlp.valid <= 1'b1;
+                    end
+                end else begin
+                    converted_tlp.header <= converted_tlp.header;
+                    remain_tlp <= remain_tlp - 1;
+                    if (remain_tlp == 0) begin
+                        converted_tlp_eop <= 1'b1;
+                        rx_state <= RX_IDLE;
+                    end else begin
+                        converted_tlp_eop <= 1'b0;
+                        rx_state <= RX_PAYLOAD;
                     end
                 end
             end
         end
     end
+    
+
+
+   // always_ff @(posedge clk or negedge rst_n) begin
+   //      if (!rst_n) begin
+   //          req_remove_outstanding <= 1'b0;
+   //          req_remove_tag <= '0;
+   //          converted_tlp <= '0;
+   //          current_flit <= '0;
+   //          converted_tlp_eop <= '0
+   //      end else if (engine_enable) begin
+   //          req_remove_outstanding <= 1'b0;
+            
+   //          converted_tlp.valid <= 1'b0; 
+   //          converted_tlp_eop <= 1'b0;
+
+   //          if (!rx_flit_fifo_empty) begin
+
+   //              if(raw_flit.valid && (raw_flit.header.protocol_id == PROTOCOL_PCIE)) begin
+                    
+   //                  // reconstruct TLP DATA
+   //                  converted_tlp.data <= raw_flit.data; 
+   //                  converted_tlp.valid <= 1'b1;
+   //                  converted_tlp.timestamp <= raw_flit.timestamp;
+                    
+   //                  if (tlp_typ_pack'(raw_flit.data[87:83]) == TLP_COMPLETION || 
+   //                      tlp_typ_pack'(raw_flit.data[87:83]) == TLP_COMPLETION_D) begin
+   //                      req_remove_outstanding <= 1'b1;
+   //                      req_remove_tag <= raw_flit.data[102:98]; 
+   //                  end
+   //              end
+   //          end
+   //      end
+   //  end
 endmodule : pcie_conversion
+
+
+
+
+
+
+
