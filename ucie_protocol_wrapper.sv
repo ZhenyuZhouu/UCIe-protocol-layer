@@ -9,12 +9,12 @@ module ucie_protocol_wrapper #(
 	
 	//pre protocol interface(upper layer)
 	input ul_generic_header_pack		ul_rx_header,
-	input [FLIT_WIDTH-1:0]				ul_rx_pld,
+	input [1023:0]						ul_rx_pld,
 	input logic							ul_rx_valid,
 	output logic						ul_rx_done,
 
 	output ul_generic_header_pack		ul_tx_header,
-	output [FLIT_WIDTH-1:0]				ul_tx_pld,
+	output [1023:0]						ul_tx_pld,
 	output logic						ul_tx_done,
 	input logic							ul_tx_valid,
 
@@ -422,31 +422,40 @@ end
 //user logic Rx assignments
 //=======================================
 always_comb begin
-	case(ul_rx_header.protocol_id) begin
+	i_pcie_rx_valid = 1'b0;
+	i_cxl_io_rx_valid = 1'b0;
+	i_cxl_mem_rx_valid = 1'b0;
+	i_cxl_cache_rx_valid = 1'b0;
+	il_rx_done = 1'b0;
+
+	i_pcie_rx_pld = ul_rx_pld[255:0];
+	i_cxl_io_rx_pld = ul_rx_pld[255:0];
+	i_cxl_mem_rx_pld = ul_rx_pld[511:0];
+	i_cxl_cache_rx_pld = ul_rx_pld[511:0];
+
+	i_pcie_rx_header = ul_rx_header.raw_header;
+	i_cxl_io_rx_header = ul_rx_header.raw_header;
+	i_cxl_mem_rx_header = ul_rx_header.raw_header;
+	i_cxl_cache_rx_header = ul_rx_header.raw_header;
+
+	case(ul_rx_header.protocol_id)
 		PROTOCOL_PCIE: begin
-			i_pcie_rx_pld <= ul_rx_pld;
-			i_pcie_rx_header <= ul_rx_header.raw_header;
 			ul_rx_done <= i_pcie_rx_done;
 			i_pcie_rx_valid <= ul_rx_valid;
 		end
 		PRTOCOL_CXL_IO: begin
-			i_cxl_io_rx_pld <= ul_rx_pld;
-			i_cxl_io_rx_header <= ul_rx_header.raw_header;
 			ul_rx_done <= i_cxl_io_rx_done;
 			i_cxl_io_rx_valid <= ul_rx_valid;
 		end
-		PRTOCOL_CXL_IO: begin
-			i_cxl_mem_rx_pld <= ul_rx_pld;
-			i_cxl_mem_rx_header <= ul_rx_header.raw_header;
+		PROTOCOL_CXL_MEM: begin
 			ul_rx_done <= i_cxl_mem_rx_done;
 			i_cxl_mem_rx_valid <= ul_rx_valid;
 		end
-		PRTOCOL_CXL_IO: begin
-			i_cxl_cache_rx_pld <= ul_rx_pld;
-			i_cxl_cache_rx_header <= ul_rx_header.raw_header;
+		PROTOCOL_CXL_CACHE: begin
 			ul_rx_done <= i_cxl_cache_rx_done;
 			i_cxl_cache_rx_valid <= ul_rx_valid;
 		end
+		default: ul_rx_done = 1'b1;
 	endcase
 end
 
@@ -519,29 +528,67 @@ always_comb begin
 		end
 
 		TO_UL_PCIE: begin
-			ul_tx_pld = i_pcie_tx_pld;
+			if (i_pcie_tx_valid ) begin//add END OF PACKET in pcie_instan
+				next_to_ul_state = TO_UL_PCIE;
+			end else begin
+				next_to_ul_state = TO_UL_IDLE;
+			end
+		end
+		TO_UL_CXL_IO: begin
+			if (i_pcie_tx_valid ) begin
+				next_to_ul_state = TO_UL_CXL_IO;
+			end else begin
+				next_to_ul_state = TO_UL_IDLE;
+			end
+		end
+		TO_UL_CXL_MEM: begin
+			if (i_pcie_tx_valid ) begin
+				next_to_ul_state = TO_UL_CXL_MEM;
+			end else begin
+				next_to_ul_state = TO_UL_IDLE;
+			end
+		end
+		TO_UL_CXL_CACHE: begin
+			if (i_pcie_tx_valid ) begin
+				next_to_ul_state = TO_UL_CXL_CACHE;
+			end else begin
+				next_to_ul_state = TO_UL_IDLE;
+			end
+		end
+end
+
+always_comb begin
+	case (current_to_ul_state)
+		TO_UL_PCIE: begin
+			ul_tx_pld[255:0] = i_pcie_tx_pld;
 			ul_tx_header.protocol_id = PROTOCOL_PCIE;
 			ul_tx_header.raw_header = i_pcie_tx_header;
-			ul_tx_done = i_pcie_tx_done;
+			ul_tx_done = i_pcie_tx_valid;
+			i_pcie_tx_done = ul_tx_valid;
 		end
 		TO_UL_CXL_IO: begin
 			ul_tx_pld = i_cxl_io_tx_pld;
 			ul_tx_header.protocol_id = PROTOCOL_CXL_IO;
 			ul_tx_header.raw_header = i_cxl_io_tx_header;
-			ul_tx_done = i_cxl_io_tx_done;
+			ul_tx_done = i_cxl_io_tx_valid;
+			i_cxl_io_tx_done = ul_tx_valid
 		end
 		TO_UL_CXL_MEM: begin
 			ul_tx_pld = i_cxl_mem_tx_pld;
 			ul_tx_header.protocol_id = PROTOCOL_CXL_MEM;
 			ul_tx_header.raw_header = i_cxl_mem_tx_header;
-			ul_tx_done = i_cxl_mem_tx_done;
+			ul_tx_done = i_cxl_mem_tx_valid;
+			i_cxl_mem_tx_done = ul_tx_valid;
 		end
 		TO_UL_CXL_CACHE: begin
 			ul_tx_pld = i_cxl_cache_tx_pld;
 			ul_tx_header.protocol_id = PROTOCOL_CXL_CACHE;
 			ul_tx_header.raw_header = i_cxl_cache_tx_header;
-			ul_tx_done = i_cxl_cahce_tx_done;
+			ul_tx_done = i_cxl_cahce_tx_valid;
+			i_cxl_cahce_tx_done = ul_tx_done;
 		end
+		default : /* default */;
+	endcase
 end
 
 
