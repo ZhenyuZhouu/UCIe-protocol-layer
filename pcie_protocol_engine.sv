@@ -1,6 +1,6 @@
 module pcie_protocol_engine
 import ucie_pkg::*;
-#(
+#( 
     parameter FLIT_WIDTH = 256,
     parameter MAX_OUTSTANDING_TLPs = 6
 )
