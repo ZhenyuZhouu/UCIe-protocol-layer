@@ -43,9 +43,9 @@ import ucie_pkg::*;
     //     logic[31:0]            timestamp;
     // } outstanding_tlps_pack;
     
-    // logic           rx_tlp_fifo_full, rx_tlp_fifo_empty;
-    // logic           rx_flit_fifo_full, rx_flit_fifo_empty;
-    // logic [31:0]    clk_cnt;
+    logic           rx_tlp_fifo_full, rx_tlp_fifo_empty;
+    logic           rx_flit_fifo_full, rx_flit_fifo_empty;
+    logic [31:0]    clk_cnt;
     
     // logic [5:0]     outstanding_cnt, outstanding_ptr;
     // logic           req_add_outstanding;
@@ -76,33 +76,33 @@ import ucie_pkg::*;
     //     base_idx = flit_idx*FLIT_WIDTH; // 注意：Verilog slice 是 [base +: width] 或 [base -: width]
     // end
     
-    // always_ff @(posedge clk or negedge rst_n) begin
-    //     if (!rst_n) begin
-    //         clk_cnt <= 0;
-    //     end else begin
-    //         clk_cnt <= clk_cnt + 1;
-    //     end
-    // end
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            clk_cnt <= 0;
+        end else begin
+            clk_cnt <= clk_cnt + 1;
+        end
+    end
     
-    // always_comb begin
-    //     tlp_reg_in = '{
-    //                 data: tlp_rx_pld,
-    //                 header: tlp_rx_header,
-    //                 valid: 1'b1,
-    //                 timestamp: clk_cnt
-    //                 };
-    //     flit_reg_in = '{
-    //                 data: fdi_rx_pld,
-    //                 header: fdi_rx_header,
-    //                 timestamp: clk_cnt,
-    //                 valid: 1'b1
-    //     };
-    //     // 简单的流控逻辑
+    always_comb begin
+        tlp_reg_in = '{
+                    data: tlp_rx_pld,
+                    header: tlp_rx_header,
+                    valid: 1'b1,
+                    timestamp: clk_cnt
+                    };
+        flit_reg_in = '{
+                    data: fdi_rx_pld,
+                    header: fdi_rx_header,
+                    timestamp: clk_cnt,
+                    valid: 1'b1
+        };
+         // 简单的流控逻辑
         tlp_rx_done = !rx_tlp_fifo_full;
         fdi_rx_done = !rx_flit_fifo_full;
-    // end
+    end
     
-    // localparam int FIFO_W = $bits(pcie_tlp_pack);
+    localparam int FIFO_W = $bits(pcie_tlp_pack);
     
     //======================================================
     // FIFO instantialize
@@ -271,7 +271,6 @@ import ucie_pkg::*;
             if (fdi_tx_valid) begin
                 fdi_tx_header <= converted_flit.header;
                 fdi_tx_pld <= converted_flit.data;
-                // 只有当数据有效时才拉高 done? 
                 if (converted_flit.valid)
                     fdi_tx_done <= 1'b1;
                 else

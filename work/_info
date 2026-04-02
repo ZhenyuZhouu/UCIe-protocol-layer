@@ -1,0 +1,347 @@
+m255
+K4
+z2
+Z0 !s12c _opt2
+Z1 !s99 nomlopt
+R0
+R1
+Z2 !s12c _opt
+R1
+Z3 !s12c _opt1
+R1
+R3
+R1
+R2
+R1
+R2
+R1
+R2
+R1
+R2
+R1
+!s11f vlog 2025.2 2025.05, May 31 2025
+13
+!s112 1.1
+!i10d 8192
+!i10e 25
+!i10f 100
+cModel Technology
+Z4 dC:/Users/ÖÜÕñÓî/AppData/Local/quartus
+T_opt
+!i145 1
+!i144 0
+!s110 1775120881
+VbI7n2NZTD_G_MkkMIUVMM3
+Z5 04 24 4 work tb_ucie_protocol_wrapper fast 0
+=1-08bfb8c534ed-69ce31ef-18c-9c30
+R1
+Z6 !s12f OEM100
+Z7 !s12b OEM100
+Z8 !s124 OEM10U11 
+Z9 !s135 nogc
+o-quiet -auto_acc_if_foreign -work work
+Z10 tCvgOpt 0 defaultOptions 1107585188
+n@_opt
+Z11 OL;O;2025.2;82
+R4
+T_opt1
+!i145 1
+!i144 0
+!s110 1775056627
+V_89eF4z6XYzN9B^CF9QHX2
+R5
+=1-08bfb8c534ed-69cd36f3-eb-7ff0
+R1
+R6
+R7
+R8
+R9
+Z12 o-quiet -auto_acc_if_foreign -work work +acc
+R10
+n@_opt1
+R11
+R4
+T_opt2
+!i145 1
+!i144 0
+!s110 1775122915
+VF8RkRV_NJk>;L4a>Y?2B:2
+R5
+=1-08bfb8c534ed-69ce39e3-162-51ec
+R1
+R6
+R7
+R8
+R9
+R12
+R10
+n@_opt2
+R11
+vcxl_protocol_engine
+Z13 2D:/UCIe/UCIe_protocol_layer/cxl_protocol_engine.sv
+Z14 DXx6 sv_std 3 std 0 22 @5XbY]_OacJl=`ToSm<M^0
+Z15 DXx4 work 8 ucie_pkg 0 22 `Kn[lFgzOaK3ES`eMGbmL3
+DXx4 work 27 cxl_protocol_engine_sv_unit 0 22 HYP5fiE`@2?z3:Mo78=>M1
+Z16 !s110 1775122737
+Z17 VDg1SIo80bB@j0V0VzS_@n1
+r1
+!s85 0
+!i10b 1
+!s100 V[zF>5b0]708bHi_j]c?R3
+IT=fO<kY7inkbgadFzUjlS0
+!s105 cxl_protocol_engine_sv_unit
+S1
+Z18 dD:/UCIe/UCIe_protocol_layer
+Z19 w1775042477
+Z20 8D:/UCIe/UCIe_protocol_layer/cxl_protocol_engine.sv
+Z21 FD:/UCIe/UCIe_protocol_layer/cxl_protocol_engine.sv
+!i122 93
+L0 3 328
+Z22 OL;L;2025.2;82
+31
+Z23 !s108 1775122737.000000
+Z24 !s107 D:/UCIe/UCIe_protocol_layer/cxl_protocol_engine.sv|
+Z25 !s90 -reportprogress|300|-work|work|-vopt|-sv|-stats=none|D:/UCIe/UCIe_protocol_layer/cxl_protocol_engine.sv|
+!i113 0
+Z26 o-work work -sv -L mtiAvm -L mtiRnm -L mtiOvm -L mtiUvm -L mtiUPF -L infact
+Z27 tCvgOpt 0 defaultOptions 1085333592
+Xcxl_protocol_engine_sv_unit
+R13
+R14
+R15
+R16
+VHYP5fiE`@2?z3:Mo78=>M1
+r1
+!s85 0
+!i10b 1
+!s100 OkbT^ndS_UEPDh[ofBfo]1
+IHYP5fiE`@2?z3:Mo78=>M1
+!i103 1
+S1
+R18
+R19
+R20
+R21
+!i122 93
+Z28 L0 1 0
+R22
+31
+R23
+R24
+R25
+!i113 0
+R26
+R27
+vFIFO
+2D:/UCIe/UCIe_protocol_layer/FIFO.sv
+R14
+R16
+!i10b 1
+!s100 o2CdiI>WH4Qk8Uz3Y2[M03
+IV4hzg2j8X61e8@eJVhEoj3
+S1
+R18
+w1775056570
+8D:/UCIe/UCIe_protocol_layer/FIFO.sv
+FD:/UCIe/UCIe_protocol_layer/FIFO.sv
+!i122 94
+L0 1 106
+R17
+R22
+r1
+!s85 0
+31
+R23
+!s107 D:/UCIe/UCIe_protocol_layer/FIFO.sv|
+!s90 -reportprogress|300|-work|work|-vopt|-sv|-stats=none|D:/UCIe/UCIe_protocol_layer/FIFO.sv|
+!i113 0
+R26
+R27
+n@f@i@f@o
+vpcie_conversion
+2D:/UCIe/UCIe_protocol_layer/pcie_conversion.sv
+R14
+R15
+R16
+!i10b 1
+!s100 O_KD@E3Z:k5NIk`GG>mOk3
+Ii__E7>7mX^1DfAOAdiQGZ1
+S1
+R18
+w1775040675
+8D:/UCIe/UCIe_protocol_layer/pcie_conversion.sv
+FD:/UCIe/UCIe_protocol_layer/pcie_conversion.sv
+!i122 95
+L0 1 258
+R17
+R22
+r1
+!s85 0
+31
+R23
+!s107 D:/UCIe/UCIe_protocol_layer/pcie_conversion.sv|
+!s90 -reportprogress|300|-work|work|-vopt|-sv|-stats=none|D:/UCIe/UCIe_protocol_layer/pcie_conversion.sv|
+!i113 0
+R26
+R27
+vpcie_protocol_engine
+2D:/UCIe/UCIe_protocol_layer/pcie_protocol_engine.sv
+R14
+R15
+Z29 !s110 1775122738
+!i10b 1
+!s100 _@9Hmd:9CE1]58HXLS42T2
+IP1<Eh[WVk`j?6XKG4oAkQ3
+S1
+R18
+w1775040778
+8D:/UCIe/UCIe_protocol_layer/pcie_protocol_engine.sv
+FD:/UCIe/UCIe_protocol_layer/pcie_protocol_engine.sv
+!i122 96
+L0 1 306
+R17
+R22
+r1
+!s85 0
+31
+R23
+!s107 D:/UCIe/UCIe_protocol_layer/pcie_protocol_engine.sv|
+!s90 -reportprogress|300|-work|work|-vopt|-sv|-stats=none|D:/UCIe/UCIe_protocol_layer/pcie_protocol_engine.sv|
+!i113 0
+R26
+R27
+vtb_ucie_protocol_wrapper
+Z30 2D:/UCIe/UCIe_protocol_layer/tb_ucie_protocol_wrapper.sv
+R14
+R15
+DXx4 work 32 tb_ucie_protocol_wrapper_sv_unit 0 22 BfRoaWJP`anz_UVkN]46z2
+R29
+R17
+r1
+!s85 0
+!i10b 1
+!s100 Kh_jR1XLKaK6F`0kaRJ8K0
+IjmZLa>BNfj5k?LiTAOYh]2
+!s105 tb_ucie_protocol_wrapper_sv_unit
+S1
+R18
+Z31 w1775040200
+Z32 8D:/UCIe/UCIe_protocol_layer/tb_ucie_protocol_wrapper.sv
+Z33 FD:/UCIe/UCIe_protocol_layer/tb_ucie_protocol_wrapper.sv
+!i122 97
+L0 4 153
+R22
+31
+Z34 !s108 1775122738.000000
+Z35 !s107 D:/UCIe/UCIe_protocol_layer/tb_ucie_protocol_wrapper.sv|
+Z36 !s90 -reportprogress|300|-work|work|-vopt|-sv|-stats=none|D:/UCIe/UCIe_protocol_layer/tb_ucie_protocol_wrapper.sv|
+!i113 0
+R26
+R27
+Xtb_ucie_protocol_wrapper_sv_unit
+R30
+R14
+R15
+R29
+VBfRoaWJP`anz_UVkN]46z2
+r1
+!s85 0
+!i10b 1
+!s100 AjQd:1D3c74z=JTLRKo8i3
+IBfRoaWJP`anz_UVkN]46z2
+!i103 1
+S1
+R18
+R31
+R32
+R33
+!i122 97
+L0 2 0
+R22
+31
+R34
+R35
+R36
+!i113 0
+R26
+R27
+Xucie_pkg
+2D:/UCIe/UCIe_protocol_layer/ucie_pkg.sv
+R14
+!s110 1775122871
+!i10b 1
+!s100 51l;VJ200jblibaJ_;9]K3
+IY:e9?XmL1]H7m`YY02<RX1
+S1
+R18
+w1775122864
+8D:/UCIe/UCIe_protocol_layer/ucie_pkg.sv
+FD:/UCIe/UCIe_protocol_layer/ucie_pkg.sv
+!i122 100
+R28
+VY:e9?XmL1]H7m`YY02<RX1
+R22
+r1
+!s85 0
+31
+!s108 1775122871.000000
+!s107 D:/UCIe/UCIe_protocol_layer/ucie_pkg.sv|
+!s90 -reportprogress|300|-work|work|-vopt|-sv|-stats=none|D:/UCIe/UCIe_protocol_layer/ucie_pkg.sv|
+!i113 0
+R26
+R27
+vucie_protocol_wrapper
+Z37 2D:/UCIe/UCIe_protocol_layer/ucie_protocol_wrapper.sv
+R14
+Z38 DXx4 work 8 ucie_pkg 0 22 Y:e9?XmL1]H7m`YY02<RX1
+DXx4 work 29 ucie_protocol_wrapper_sv_unit 0 22 aZT4d?efDE=2jL8LDch142
+Z39 !s110 1775122876
+R17
+r1
+!s85 0
+!i10b 1
+!s100 ?1[BZd>YKT0_AllHWSkzb1
+I>mI@c3oLTeVV8z4PH^ioc1
+!s105 ucie_protocol_wrapper_sv_unit
+S1
+R18
+Z40 w1775122421
+Z41 8D:/UCIe/UCIe_protocol_layer/ucie_protocol_wrapper.sv
+Z42 FD:/UCIe/UCIe_protocol_layer/ucie_protocol_wrapper.sv
+!i122 101
+L0 2 432
+R22
+31
+Z43 !s108 1775122876.000000
+Z44 !s107 D:/UCIe/UCIe_protocol_layer/ucie_protocol_wrapper.sv|
+Z45 !s90 -reportprogress|300|-work|work|-vopt|-sv|-stats=none|D:/UCIe/UCIe_protocol_layer/ucie_protocol_wrapper.sv|
+!i113 0
+R26
+R27
+Xucie_protocol_wrapper_sv_unit
+R37
+R14
+R38
+R39
+VaZT4d?efDE=2jL8LDch142
+r1
+!s85 0
+!i10b 1
+!s100 FM?hhF9mFF8=m1Xk8C4<X2
+IaZT4d?efDE=2jL8LDch142
+!i103 1
+S1
+R18
+R40
+R41
+R42
+!i122 101
+R28
+R22
+31
+R43
+R44
+R45
+!i113 0
+R26
+R27

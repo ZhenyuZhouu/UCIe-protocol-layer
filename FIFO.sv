@@ -43,8 +43,8 @@ module FIFO
 		//read data
 		//r_data = data_array[r_data_ptr_reg];
 		//ptr_succ adder
-		w_data_ptr_succ = (w_data_ptr_succ < W) ? 0 : (w_data_ptr_reg + 1);
-		r_data_ptr_succ = (r_data_ptr_succ < W) ? 0 : (r_data_ptr_succ + 1);;
+		w_data_ptr_succ = (w_data_ptr_reg == W-1) ? 0 : (w_data_ptr_reg + 1);
+		r_data_ptr_succ = (r_data_ptr_reg == W-1) ? 0 : (r_data_ptr_reg + 1);
 		
 		wr_en = (wr && (!full_reg));
 		state = {wr,rd};
@@ -60,8 +60,6 @@ module FIFO
 	//ptr reg
 	always_ff @(posedge clk or negedge rst_n) begin
 		if (!rst_n) begin
-			w_data_ptr_reg <= 0;
-			r_data_ptr_reg <= 0;
 			full_reg <= 1'b0;
 			empty_reg <= 1'b1;
 		end else begin

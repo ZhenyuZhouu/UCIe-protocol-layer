@@ -1,6 +1,10 @@
 module pcie_conversion 
 import ucie_pkg::*; 
-	(
+#(
+    parameter FLIT_WIDTH = 256,
+    parameter MAX_OUTSTANDING_TLPs = 6
+)
+(
 	input 					clk,    // Clock
 	input 					rst_n,  // Asynchronous reset active low
 	input					engine_enable,
@@ -15,7 +19,7 @@ import ucie_pkg::*;
         logic[15:0]            tag;
         logic[31:0]            timestamp;
     } outstanding_tlps_pack;
-
+    
 	outstanding_tlps_pack outstanding_tlps[MAX_OUTSTANDING_TLPs-1:0] = '{default: '0}; 
 
 	logic           rx_tlp_fifo_full, rx_tlp_fifo_empty;
@@ -40,35 +44,34 @@ import ucie_pkg::*;
                     raw_tlp.header.typ == TLP_MEM_WRITE_64) ? (raw_tlp.header.length*4 +16) : 
                     (raw_tlp.header.length*4 +12);
         
-        // 防止除以 0 风险，虽然这里 FLIT_WIDTH 是常数
         total_flit = (total_byte+(FLIT_WIDTH/8)-1)/(FLIT_WIDTH/8);
     end
     
-    always_ff @(posedge clk or negedge rst_n) begin
-        if (!rst_n) begin
-            clk_cnt <= 0;
-        end else begin
-            clk_cnt <= clk_cnt + 1;
-        end
-    end
+    // always_ff @(posedge clk or negedge rst_n) begin
+    //     if (!rst_n) begin
+    //         clk_cnt <= 0;
+    //     end else begin
+    //         clk_cnt <= clk_cnt + 1;
+    //     end
+    // end
     
-    always_comb begin
-        tlp_reg_in = '{
-                    data: tlp_rx_pld,
-                    header: tlp_rx_header,
-                    valid: 1'b1,
-                    timestamp: clk_cnt
-                    };
-        flit_reg_in = '{
-                    data: fdi_rx_pld,
-                    header: fdi_rx_header,
-                    timestamp: clk_cnt,
-                    valid: 1'b1
-        };
-        // 简单的流控逻辑
-        tlp_rx_done = !rx_tlp_fifo_full;
-        fdi_rx_done = !rx_flit_fifo_full;
-    end
+    // always_comb begin
+    //     tlp_reg_in = '{
+    //                 data: tlp_rx_pld,
+    //                 header: tlp_rx_header,
+    //                 valid: 1'b1,
+    //                 timestamp: clk_cnt
+    //                 };
+    //     flit_reg_in = '{
+    //                 data: fdi_rx_pld,
+    //                 header: fdi_rx_header,
+    //                 timestamp: clk_cnt,
+    //                 valid: 1'b1
+    //     };
+
+    //     tlp_rx_done = !rx_tlp_fifo_full;
+    //     fdi_rx_done = !rx_flit_fifo_full;
+    // end
     
     localparam int FIFO_W = $bits(pcie_tlp_pack);
 
@@ -171,6 +174,7 @@ import ucie_pkg::*;
             total_tlp = ((raw_flit.header.length*4)+16)/32;
     end else begin
            total_tlp = ((raw_flit.header.length*4)+12)/32; 
+       end
     end
 
 
@@ -179,7 +183,7 @@ import ucie_pkg::*;
             req_remove_outstanding <= 1'b0;
             req_remove_tag <= '0;
             converted_tlp <= '0;
-            converted_tlp_eop <= '0
+            converted_tlp_eop <= '0;
             rx_state <= RX_IDLE;
             remain_tlp <= 0;
         end else if (engine_enable) begin

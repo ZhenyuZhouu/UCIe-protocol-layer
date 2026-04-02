@@ -111,5 +111,62 @@ module tb_cxl_protocol_engine;
 		clk = 0;
 		forever #(periode/2) clk = ~clk;
 	end
+	//=========================
+    // Tasks
+    //=========================
+    task send_tlp(
+        input pcie_tlp_header_pack header,
+        input logic [255:0] payload
+    );
+        begin
+            $display("Sending PCIe TLP...");
+            @(posedge clk);
+            tlp_rx_valid <= 1'b1;
+            tlp_rx_header <= header;
+            tlp_rx_pld <= payload;
+            @(posedge clk);
+            tlp_rx_valid <= 1'b0;
+            tlp_rx_pld <= '0;
+            tlp_rx_header <= '0;
+        end
+    endtask
+
+    task send_flit(
+        input ucie_flit_header_pack header,
+        input logic [FLIT_WIDTH-1:0] data
+    );
+        begin
+            $display("Sending UCIe FLIT...");
+            @(posedge clk);
+            fdi_rx_valid <= 1'b1;
+            fdi_rx_header <= header;
+            fdi_rx_data <= data;
+            wait(fdi_rx_done == 1'b1); 
+            @(posedge clk);
+            fdi_rx_valid <= 1'b0;
+            fdi_rx_header <= '0;
+            fdi_rx_data <= '0;
+        end
+    endtask
+
+    task setup(
+
+    	);
+    begin
+    	rst_n <= 1'b0;
+    	cxl_io_rx_valid <= 1'b0;
+    	cxl_io_tx_valid <= 1'b0;
+    	cxl_mem_rx_valid <= 1'b0;
+    	cxl_mem_tx_valid <= 1'b0;
+    	cxl_cache_rx_valid <= 1'b0;
+    	cxl_cache_tx_valid <= 1'b0;
+    	fdi_rx_valid <= 1'b0;
+    	fdi_tx_valid <= 1'b0;
+    	engine_enable <= 1'b0;
+    	#100
+    	engine_enable <= 1'b1;
+    	rst_n <= 1'b1;
+    	#20
+    end
 
 endmodule : tb_cxl_protocol_engine

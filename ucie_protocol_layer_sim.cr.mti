@@ -1,0 +1,72 @@
+D:/UCIe/UCIe_protocol_layer/cxl_protocol_engine.sv {2 {vlog -work work -vopt -sv -stats=none D:/UCIe/UCIe_protocol_layer/cxl_protocol_engine.sv
+Questa Altera Starter FPGA Edition-64 vlog 2025.2 Compiler 2025.05 May 31 2025
+** Note: (vlog-220) 'D:/UCIe/UCIe_protocol_layer/ucie_protocol_layer_sim.mpf' is used as the ini file.
+** Warning: D:/UCIe/UCIe_protocol_layer/cxl_protocol_engine.sv(16): (vlog-13314) Defaulting port 'fdi_rx_header' kind to 'var' rather than 'wire' due to default compile option setting of -svinputport=relaxed.
+** Warning: D:/UCIe/UCIe_protocol_layer/cxl_protocol_engine.sv(27): (vlog-13314) Defaulting port 'cxl_io_rx_header' kind to 'var' rather than 'wire' due to default compile option setting of -svinputport=relaxed.
+** Warning: D:/UCIe/UCIe_protocol_layer/cxl_protocol_engine.sv(38): (vlog-13314) Defaulting port 'cxl_cache_rx_header' kind to 'var' rather than 'wire' due to default compile option setting of -svinputport=relaxed.
+** Warning: D:/UCIe/UCIe_protocol_layer/cxl_protocol_engine.sv(49): (vlog-13314) Defaulting port 'cxl_mem_rx_header' kind to 'var' rather than 'wire' due to default compile option setting of -svinputport=relaxed.
+-- Compiling package cxl_protocol_engine_sv_unit
+-- Importing package ucie_pkg
+-- Compiling module cxl_protocol_engine
+** Warning: D:/UCIe/UCIe_protocol_layer/cxl_protocol_engine.sv(16): (vlog-13314) Defaulting port 'fdi_rx_header' kind to 'var' rather than 'wire' due to default compile option setting of -svinputport=relaxed.
+** Warning: D:/UCIe/UCIe_protocol_layer/cxl_protocol_engine.sv(27): (vlog-13314) Defaulting port 'cxl_io_rx_header' kind to 'var' rather than 'wire' due to default compile option setting of -svinputport=relaxed.
+** Warning: D:/UCIe/UCIe_protocol_layer/cxl_protocol_engine.sv(38): (vlog-13314) Defaulting port 'cxl_cache_rx_header' kind to 'var' rather than 'wire' due to default compile option setting of -svinputport=relaxed.
+** Warning: D:/UCIe/UCIe_protocol_layer/cxl_protocol_engine.sv(49): (vlog-13314) Defaulting port 'cxl_mem_rx_header' kind to 'var' rather than 'wire' due to default compile option setting of -svinputport=relaxed.
+
+Top level modules:
+	cxl_protocol_engine
+
+} {} {}} D:/UCIe/UCIe_protocol_layer/pcie_conversion.sv {2 {vlog -work work -vopt -sv -stats=none D:/UCIe/UCIe_protocol_layer/pcie_conversion.sv
+Questa Altera Starter FPGA Edition-64 vlog 2025.2 Compiler 2025.05 May 31 2025
+** Note: (vlog-220) 'D:/UCIe/UCIe_protocol_layer/ucie_protocol_layer_sim.mpf' is used as the ini file.
+-- Compiling module pcie_conversion
+-- Importing package ucie_pkg
+** Warning: D:/UCIe/UCIe_protocol_layer/pcie_conversion.sv(11): (vlog-13314) Defaulting port 'raw_flit' kind to 'var' rather than 'wire' due to default compile option setting of -svinputport=relaxed.
+** Warning: D:/UCIe/UCIe_protocol_layer/pcie_conversion.sv(12): (vlog-13314) Defaulting port 'raw_tlp' kind to 'var' rather than 'wire' due to default compile option setting of -svinputport=relaxed.
+
+Top level modules:
+	pcie_conversion
+
+} {} {}} D:/UCIe/UCIe_protocol_layer/ucie_protocol_wrapper.sv {0 {vlog -work work -vopt -sv -stats=none D:/UCIe/UCIe_protocol_layer/ucie_protocol_wrapper.sv
+Questa Altera Starter FPGA Edition-64 vlog 2025.2 Compiler 2025.05 May 31 2025
+** Note: (vlog-220) 'D:/UCIe/UCIe_protocol_layer/ucie_protocol_layer_sim.mpf' is used as the ini file.
+** Warning: D:/UCIe/UCIe_protocol_layer/ucie_protocol_wrapper.sv(12): (vlog-13314) Defaulting port 'ul_rx_header' kind to 'var' rather than 'wire' due to default compile option setting of -svinputport=relaxed.
+** Warning: D:/UCIe/UCIe_protocol_layer/ucie_protocol_wrapper.sv(23): (vlog-13314) Defaulting port 'fdi_rx_header' kind to 'var' rather than 'wire' due to default compile option setting of -svinputport=relaxed.
+-- Compiling package ucie_protocol_wrapper_sv_unit
+-- Importing package ucie_pkg
+-- Compiling module ucie_protocol_wrapper
+** Warning: D:/UCIe/UCIe_protocol_layer/ucie_protocol_wrapper.sv(12): (vlog-13314) Defaulting port 'ul_rx_header' kind to 'var' rather than 'wire' due to default compile option setting of -svinputport=relaxed.
+** Warning: D:/UCIe/UCIe_protocol_layer/ucie_protocol_wrapper.sv(23): (vlog-13314) Defaulting port 'fdi_rx_header' kind to 'var' rather than 'wire' due to default compile option setting of -svinputport=relaxed.
+** Error (suppressible): (vlog-13276) D:/UCIe/UCIe_protocol_layer/ucie_protocol_wrapper.sv(295:3): Could not find field/method name (protocol_id) in 'i_cxl_mem_rx_header' of 'i_cxl_mem_rx_header.protocol_id'.
+** Error (suppressible): (vlog-13276) D:/UCIe/UCIe_protocol_layer/ucie_protocol_wrapper.sv(300:3): Could not find field/method name (protocol_id) in 'i_cxl_cache_rx_header' of 'i_cxl_cache_rx_header.protocol_id'.
+
+} {} {}} D:/UCIe/UCIe_protocol_layer/pcie_protocol_engine.sv {2 {vlog -work work -vopt -sv -stats=none D:/UCIe/UCIe_protocol_layer/pcie_protocol_engine.sv
+Questa Altera Starter FPGA Edition-64 vlog 2025.2 Compiler 2025.05 May 31 2025
+** Note: (vlog-220) 'D:/UCIe/UCIe_protocol_layer/ucie_protocol_layer_sim.mpf' is used as the ini file.
+-- Compiling module pcie_protocol_engine
+-- Importing package ucie_pkg
+** Warning: D:/UCIe/UCIe_protocol_layer/pcie_protocol_engine.sv(16): (vlog-13314) Defaulting port 'tlp_rx_header' kind to 'var' rather than 'wire' due to default compile option setting of -svinputport=relaxed.
+** Warning: D:/UCIe/UCIe_protocol_layer/pcie_protocol_engine.sv(32): (vlog-13314) Defaulting port 'fdi_rx_header' kind to 'var' rather than 'wire' due to default compile option setting of -svinputport=relaxed.
+
+Top level modules:
+	pcie_protocol_engine
+
+} {} {}} D:/UCIe/UCIe_protocol_layer/FIFO.sv {1 {vlog -work work -vopt -sv -stats=none D:/UCIe/UCIe_protocol_layer/FIFO.sv
+Questa Altera Starter FPGA Edition-64 vlog 2025.2 Compiler 2025.05 May 31 2025
+** Note: (vlog-220) 'D:/UCIe/UCIe_protocol_layer/ucie_protocol_layer_sim.mpf' is used as the ini file.
+-- Compiling module FIFO
+
+Top level modules:
+	FIFO
+
+} {} {}} D:/UCIe/UCIe_protocol_layer/tb_ucie_protocol_wrapper.sv {1 {vlog -work work -vopt -sv -stats=none D:/UCIe/UCIe_protocol_layer/tb_ucie_protocol_wrapper.sv
+Questa Altera Starter FPGA Edition-64 vlog 2025.2 Compiler 2025.05 May 31 2025
+** Note: (vlog-220) 'D:/UCIe/UCIe_protocol_layer/ucie_protocol_layer_sim.mpf' is used as the ini file.
+-- Compiling package tb_ucie_protocol_wrapper_sv_unit
+-- Importing package ucie_pkg
+-- Compiling module tb_ucie_protocol_wrapper
+
+Top level modules:
+	tb_ucie_protocol_wrapper
+
+} {} {}}

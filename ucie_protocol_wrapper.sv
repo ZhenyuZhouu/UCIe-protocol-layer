@@ -1,20 +1,21 @@
 import ucie_pkg::*; 
 module ucie_protocol_wrapper #(
 	parameter NUM_PROTOCOLS = 4, //PCIe, CXL.io, CXL.mem, CXL.cache
+	parameter FLIT_WIDTH = 256,
+    parameter MAX_OUTSTANDING_TLPs = 6
 	) 
-
 	(
 	input clk,    
 	input rst_n,  
 	
 	//pre protocol interface(upper layer)
 	input ul_generic_header_pack		ul_rx_header,
-	input [1023:0]						ul_rx_pld,
+	input logic [1023:0]						ul_rx_pld,
 	input logic							ul_rx_valid,
 	output logic						ul_rx_done,
 
 	output ul_generic_header_pack		ul_tx_header,
-	output [1023:0]						ul_tx_pld,
+	output logic [1023:0]						ul_tx_pld,
 	output logic						ul_tx_done,
 	input logic							ul_tx_valid,
 
@@ -30,36 +31,6 @@ module ucie_protocol_wrapper #(
 	output logic						fdi_tx_done,
 	input logic							fdi_tx_valid
 	);
-logic 									fdi_to_pcie_valid, fdi_to_cxl_valid;
-logic [FLIT_WIDTH-1:0]					fdi_to_pcie_pld, fdi_to_cxl_pld;
-logic []								fdi_to_pcie_header, fdi_to_cxl_header;
-logic									fdi_to_pcie_done, fdi_to_cxl_done;
-logic []								pcie_to_fdi_header, cxl_to_fdi_header;
-logic [FLIT_WIDTH-1:0]					pcie_to_fdi_pld, cxl_to_fdi_pld;
-logic 									pcie_to_fdi_done, cxl_to_fdi_done;
-logic									pcie_to_fdi_valid, cxl_to_fdi_valid;
-logic									fdi_tx_rr_cnt;
-state_fdi_tx							current_fdi_tx_state, next_fdi_tx_state;
-
-logic									i_pcie_rx_valid, i_cxl_io_rx_valid, i_cxl_mem_rx_valid, i_cxl_cache_rx_valid;
-pcie_tlp_header_pack					i_pcie_rx_header, i_cxl_io_rx_header;
-cxl_cache_header_pack					i_cxl_cache_rx_header;
-cxl_mem_header_pack						i_cxl_mem_rx_header;
-logic []								i_pcie_rx_pld, i_cxl_io_rx_pld, i_cxl_mem_rx_pld, i_cxl_cache_rx_pld;
-logic									i_pcie_rx_done, i_cxl_io_rx_done, i_cxl_cache_rx_done, i_cxl_mem_rx_done;
-
-state_ul_tx								current_to_ul_state, next_to_ul_state;
-logi [15:0]								to_ul_rr_cnt;
-
-logic									i_pcie_tx_valid, i_cxl_io_tx_valid, i_cxl_mem_tx_valid, i_cxl_cache_tx_valid;
-pcie_tlp_header_pack					i_pcie_tx_header, i_cxl_io_tx_header;
-cxl_cache_header_pack					i_cxl_cache_tx_header;
-cxl_mem_header_pack						i_cxl_mem_tx_header;
-logic []								i_pcie_tx_pld, i_cxl_io_tx_pld, i_cxl_mem_tx_pld, i_cxl_cache_tx_pld;
-logic									i_pcie_tx_done, i_cxl_io_tx_done, i_cxl_cache_tx_done, i_cxl_mem_tx_done;
-logic									i_pcie_tx_eop;
-
-
 
 typedef enum logic [2:0] {
 	FDI_TX_IDLE,
@@ -75,10 +46,42 @@ typedef enum logic [2:0] {
 	TO_UL_IDLE
 } state_ul_tx;
 
+logic 									fdi_to_pcie_valid, fdi_to_cxl_valid;
+logic [FLIT_WIDTH-1:0]					fdi_to_pcie_pld, fdi_to_cxl_pld;
+ucie_flit_header_pack					fdi_to_pcie_header, fdi_to_cxl_header;
+logic									fdi_to_pcie_done, fdi_to_cxl_done;
+ucie_flit_header_pack					pcie_to_fdi_header, cxl_to_fdi_header;
+logic [FLIT_WIDTH-1:0]					pcie_to_fdi_pld, cxl_to_fdi_pld;
+logic 									pcie_to_fdi_done, cxl_to_fdi_done;
+logic									pcie_to_fdi_valid, cxl_to_fdi_valid;
+logic									fdi_tx_rr_cnt;
+state_fdi_tx							current_fdi_tx_state, next_fdi_tx_state;
+
+logic									i_pcie_rx_valid, i_cxl_io_rx_valid, i_cxl_mem_rx_valid, i_cxl_cache_rx_valid;
+pcie_tlp_header_pack					i_pcie_rx_header, i_cxl_io_rx_header;
+cxl_cache_header_pack					i_cxl_cache_rx_header;
+cxl_mem_header_pack						i_cxl_mem_rx_header;
+logic [255:0]							i_pcie_rx_pld, i_cxl_io_rx_pld; 
+logic [511:0]							i_cxl_mem_rx_pld, i_cxl_cache_rx_pld;
+logic									i_pcie_rx_done, i_cxl_io_rx_done, i_cxl_cache_rx_done, i_cxl_mem_rx_done;
+
+state_ul_tx								current_to_ul_state, next_to_ul_state;
+logic [15:0]								to_ul_rr_cnt;
+
+logic									i_pcie_tx_valid, i_cxl_io_tx_valid, i_cxl_mem_tx_valid, i_cxl_cache_tx_valid;
+pcie_tlp_header_pack					i_pcie_tx_header, i_cxl_io_tx_header;
+cxl_cache_header_pack					i_cxl_cache_tx_header;
+cxl_mem_header_pack						i_cxl_mem_tx_header;
+logic [255:0]							i_pcie_tx_pld, i_cxl_io_tx_pld;
+logic [511:0]							 i_cxl_mem_tx_pld, i_cxl_cache_tx_pld;
+logic									i_pcie_tx_done, i_cxl_io_tx_done, i_cxl_cache_tx_done, i_cxl_mem_tx_done;
+logic									i_pcie_tx_eop;
+
+
 
 pcie_protocol_engine  #(
-		.FLIT_WIDTH (256),
-		.MAX_OUTSTANDING (6)
+		.FLIT_WIDTH (FLIT_WIDTH),
+		.MAX_OUTSTANDING_TLPs (MAX_OUTSTANDING_TLPs)
 	) pcie_instan(
 		.engine_enable	(engine_enable),	
 		.clk          	(clk),
@@ -100,14 +103,14 @@ pcie_protocol_engine  #(
 		.fdi_tx_done  	(pcie_to_fdi_done),
 		.fdi_tx_valid 	(pcie_to_fdi_valid),
 
-		.fdi_rx_haeder	(fdi_to_pcie_header),
+		.fdi_rx_header	(fdi_to_pcie_header),
 		.fdi_rx_pld   	(fdi_to_pcie_pld),
 		.fdi_rx_done  	(fdi_to_pcie_done),
 		.fdi_rx_valid 	(fdi_to_pcie_valid)
 	);
 
 cxl_protocol_engine	#(
-		.FLIT_WIDTH        	(256),
+		.FLIT_WIDTH        	(256)
 	) cxl_instan(
 		.engine_enable      (engine_enable),
 		.clk                (clk),
@@ -256,14 +259,14 @@ end
 
 
 //=======================================
-//user logic Rx assignments
+//Rx from user logic
 //=======================================
 always_comb begin
 	i_pcie_rx_valid = 1'b0;
 	i_cxl_io_rx_valid = 1'b0;
 	i_cxl_mem_rx_valid = 1'b0;
 	i_cxl_cache_rx_valid = 1'b0;
-	il_rx_done = 1'b0;
+	ul_rx_done = 1'b0;
 
 	i_pcie_rx_pld = ul_rx_pld[255:0];
 	i_cxl_io_rx_pld = ul_rx_pld[255:0];
@@ -277,20 +280,24 @@ always_comb begin
 
 	case(ul_rx_header.protocol_id)
 		PROTOCOL_PCIE: begin
-			ul_rx_done <= i_pcie_rx_done;
-			i_pcie_rx_valid <= ul_rx_valid;
+			ul_rx_done = i_pcie_rx_done;
+			i_pcie_rx_valid = ul_rx_valid;
+			i_pcie_rx_header.protocol_id = PROTOCOL_PCIE;
 		end
-		PRTOCOL_CXL_IO: begin
-			ul_rx_done <= i_cxl_io_rx_done;
-			i_cxl_io_rx_valid <= ul_rx_valid;
+		PROTOCOL_CXL_IO: begin
+			ul_rx_done = i_cxl_io_rx_done;
+			i_cxl_io_rx_valid = ul_rx_valid;
+			i_cxl_io_rx_header.protocol_id = PROTOCOL_CXL_IO;
 		end
 		PROTOCOL_CXL_MEM: begin
-			ul_rx_done <= i_cxl_mem_rx_done;
-			i_cxl_mem_rx_valid <= ul_rx_valid;
+			ul_rx_done = i_cxl_mem_rx_done;
+			i_cxl_mem_rx_valid = ul_rx_valid;
+			i_cxl_mem_rx_header.protocol_id = PROTOCOL_CXL_MEM;
 		end
 		PROTOCOL_CXL_CACHE: begin
-			ul_rx_done <= i_cxl_cache_rx_done;
-			i_cxl_cache_rx_valid <= ul_rx_valid;
+			ul_rx_done = i_cxl_cache_rx_done;
+			i_cxl_cache_rx_valid = ul_rx_valid;
+			i_cxl_cache_rx_header.protocol_id = PROTOCOL_CXL_CACHE;
 		end
 		default: ul_rx_done = 1'b1;
 	endcase
@@ -298,7 +305,7 @@ end
 
 
 //=======================================
-//user logic Tx assignments
+//Tx to user logic
 //=======================================
 always_ff @(posedge clk or negedge rst_n) begin
 	if (!rst_n) begin
@@ -311,7 +318,7 @@ always_ff @(posedge clk or negedge rst_n) begin
 end
 
 always_comb begin
-	next_to_ul_state = current_to_ul_state;
+	next_to_ul_state 	= current_to_ul_state;
 	case (current_to_ul_state)
 		
 		TO_UL_IDLE: begin
@@ -380,43 +387,44 @@ always_comb begin
 			end
 		end
 		TO_UL_CXL_CACHE: begin
-			if (i_pcie_tx_valid && ul_tx_valid) begin
+			if (i_cxl_cache_tx_valid && ul_tx_valid) begin
 				next_to_ul_state = TO_UL_IDLE;
 			end
 		end
+	endcase
 end
 
 always_comb begin
+	ul_tx_pld           = '0;
+    ul_tx_header        = '0;
+    ul_tx_done          = 1'b0;
+
 	case (current_to_ul_state)
 		TO_UL_PCIE: begin
 			ul_tx_pld[255:0] = i_pcie_tx_pld;
 			ul_tx_header.protocol_id = PROTOCOL_PCIE;
 			ul_tx_header.raw_header = i_pcie_tx_header;
-			ul_tx_done = i_pcie_tx_valid;
-			i_pcie_tx_done = ul_tx_valid;
+			ul_tx_done = i_pcie_tx_done;
 		end
 		TO_UL_CXL_IO: begin
 			ul_tx_pld = i_cxl_io_tx_pld;
 			ul_tx_header.protocol_id = PROTOCOL_CXL_IO;
 			ul_tx_header.raw_header = i_cxl_io_tx_header;
-			ul_tx_done = i_cxl_io_tx_valid;
-			i_cxl_io_tx_done = ul_tx_valid
+			ul_tx_done = i_cxl_io_tx_done;
+	
 		end
 		TO_UL_CXL_MEM: begin
 			ul_tx_pld = i_cxl_mem_tx_pld;
 			ul_tx_header.protocol_id = PROTOCOL_CXL_MEM;
 			ul_tx_header.raw_header = i_cxl_mem_tx_header;
-			ul_tx_done = i_cxl_mem_tx_valid;
-			i_cxl_mem_tx_done = ul_tx_valid;
+			ul_tx_done = i_cxl_mem_tx_done;
 		end
 		TO_UL_CXL_CACHE: begin
 			ul_tx_pld = i_cxl_cache_tx_pld;
 			ul_tx_header.protocol_id = PROTOCOL_CXL_CACHE;
 			ul_tx_header.raw_header = i_cxl_cache_tx_header;
-			ul_tx_done = i_cxl_cahce_tx_valid;
-			i_cxl_cahce_tx_done = ul_tx_done;
+			ul_tx_done = i_cxl_cache_tx_done;
 		end
-		default : /* default */;
 	endcase
 end
 
