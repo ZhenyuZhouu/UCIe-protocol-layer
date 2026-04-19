@@ -84,14 +84,16 @@ package ucie_pkg;
     typedef struct packed {
         logic [255:0]        data;
         pcie_tlp_header_pack header;
-        logic                valid;
+        logic                done;
+        logic				 valid;
         logic[31:0]          timestamp;
     } pcie_tlp_pack;
     
     typedef struct packed {
         logic [255:0] data;
         ucie_flit_header_pack  header;
-        logic                  valid;
+        logic                  done;
+        logic				   valid;
         logic[31:0]            timestamp;
     } ucie_flit_pack;
 

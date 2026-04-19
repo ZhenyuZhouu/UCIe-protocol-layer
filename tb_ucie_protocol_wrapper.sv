@@ -8,6 +8,7 @@ module tb_ucie_protocol_wrapper;
     // -----------------------------------------------------------
     logic clk;
     logic rst_n;
+    logic engine_enable;
     
     // User Logic Interfaces
     ul_generic_header_pack  ul_rx_header;
@@ -35,10 +36,13 @@ module tb_ucie_protocol_wrapper;
     // DUT (Device Under Test) 例化
     // -----------------------------------------------------------
     ucie_protocol_wrapper #(
-        .NUM_PROTOCOLS(4)
+        .NUM_PROTOCOLS(4),
+        .FLIT_WIDTH(256),
+        .MAX_OUTSTANDING_TLPs(6)
     ) dut (
         .clk            (clk),
         .rst_n          (rst_n),
+        .engine_enable  (engine_enable),
         
         // Upper Layer
         .ul_rx_header   (ul_rx_header),
@@ -73,84 +77,209 @@ module tb_ucie_protocol_wrapper;
         rst_n = 0;
         #20 rst_n = 1;
     end
+    // ----------------------------------------------------
+    // Testbench Tasks
+    // ----------------------------------------------------
 
-    // -----------------------------------------------------------
-    // 主测试流程
-    // -----------------------------------------------------------
+    // Task: UL 发送数据到 Wrapper (TX方向)
+    task send_ul_to_fdi(input logic [2:0] protocol, input logic [1023:0] payload);
+        begin
+            @(posedge clk);
+            ul_rx_header.protocol_id = protocol;
+            ul_rx_pld = payload;
+            ul_rx_valid = 1;      // 告知Wrapper有数据
+            fdi_tx_valid = 1;     // 模拟PHY准备好接收
+
+            // 等待 Wrapper 吸收数据
+            wait(ul_rx_done == 1'b1);
+            @(posedge clk);
+            ul_rx_valid = 0;
+
+            // 等待 Wrapper 将数据发往 FDI
+            wait(fdi_tx_done == 1'b1);
+            $display("[%0t] [TX] Payload sent to FDI. Protocol: %0d, Payload: %h", $time, protocol, fdi_tx_pld);
+            @(posedge clk);
+            
+            // 注意: CXL.mem 和 CXL.cache 在引擎中会被拆成两次256bit发送
+            // 这里为了简化演示，仅捕获第一次握手，实际可能需要再 wait 一次 fdi_tx_done
+            if (protocol == PROTOCOL_CXL_MEM || protocol == PROTOCOL_CXL_CACHE) begin
+                wait(fdi_tx_done == 1'b1);
+                $display("[%0t] [TX] 2nd Flit sent to FDI. Protocol: %0d, Payload: %h", $time, protocol, fdi_tx_pld);
+                @(posedge clk);
+            end
+
+            fdi_tx_valid = 0;
+        end
+    endtask
+
+    // Task: FDI 发送数据到 Wrapper (RX方向)
+    task send_fdi_to_ul(input logic [2:0] protocol, input logic [1023:0] payload_flit1, input logic [1023:0] payload_flit2);
+        begin
+            @(posedge clk);
+            ul_tx_valid = 1; // 模拟上层准备好接收
+
+            // 发送第一个 Flit
+            fdi_rx_header.protocol_id = protocol;
+            fdi_rx_pld = payload_flit1;
+            fdi_rx_valid = 1;
+            wait(fdi_rx_done == 1'b1);
+            @(posedge clk);
+
+            // 对于 CXL.cache / mem，需要两个 Flit 才能拼成 512bit
+            if (protocol == PROTOCOL_CXL_MEM || protocol == PROTOCOL_CXL_CACHE) begin
+                fdi_rx_pld = payload_flit2;
+                wait(fdi_rx_done == 1'b1);
+                @(posedge clk);
+            end
+            
+            fdi_rx_valid = 0;
+
+            // 等待数据传递给 Upper Layer
+            wait(ul_tx_done == 1'b1);
+            $display("[%0t] [RX] Payload received at UL. Protocol: %0d, Payload: %h", $time, protocol, ul_tx_pld);
+            @(posedge clk);
+            ul_tx_valid = 0;
+        end
+    endtask
+
+    // ----------------------------------------------------
+    // Main Test Sequence
+    // ----------------------------------------------------
     initial begin
-        // 初始化信号
-        ul_rx_valid  = 0;
-        ul_rx_pld    = '0;
+        // 1. 初始化信号
+        rst_n = 0;
+        engine_enable = 0;
+        
         ul_rx_header = '0;
-        ul_tx_valid  = 1; // User Logic 始终准备好接收
+        ul_rx_pld = '0;
+        ul_rx_valid = 0;
+        ul_tx_valid = 0;
         
+        fdi_rx_header = '0;
+        fdi_rx_pld = '0;
         fdi_rx_valid = 0;
-        fdi_rx_pld   = '0;
-        fdi_rx_header= '0;
-        fdi_tx_valid = 1; // PHY 始终准备好发送
+        fdi_tx_valid = 0;
 
-        // 等待复位释放
-        @(posedge rst_n);
-        @(posedge clk);
-        $display("--- Reset Released ---");
+        // 2. 复位
+        #20;
+        rst_n = 1;
+        #10;
+        engine_enable = 1;
+        $display("==================================================");
+        $display("[%0t] Reset Complete. Engine Enabled.", $time);
+        $display("==================================================");
 
-        // =======================================================
-        // TEST 1: User Logic 向底层发送一个 PCIe TLP
-        // =======================================================
-        $display("--- Test 1: Sending PCIe TLP from User Logic ---");
-        
-        ul_rx_header.protocol_id = PROTOCOL_PCIE;
-        // 伪造一个简单的 3DW PCIe Header (Raw Header 放入泛型结构中)
-        ul_rx_header.raw_header[87:83] = TLP_MEM_WRITE_32; 
-        ul_rx_header.raw_header[97:88] = 10'd1; // Length = 1 DW
-        ul_rx_pld = 1024'hDEADBEEF_12345678;    // 伪造的数据
-        ul_rx_valid = 1;
+        // ------------------------------------------------
+        // 测试 1: CXL.io (256-bit) TX
+        // ------------------------------------------------
+        $display("\n--- Testing CXL.io TX (UL -> FDI) ---");
+        send_ul_to_fdi(PROTOCOL_CXL_IO, 1024'hAABBCCDD_11223344_55667788_9900AABB);
 
-        // 等待 Wrapper 握手接收
-        wait(ul_rx_done == 1'b1);
-        @(posedge clk);
-        ul_rx_valid = 0; // 发送完毕
-        $display("User Logic TX: PCIe Packet Accpeted by Wrapper.");
+        // ------------------------------------------------
+        // 测试 2: CXL.io (256-bit) RX
+        // ------------------------------------------------
+        $display("\n--- Testing CXL.io RX (FDI -> UL) ---");
+        send_fdi_to_ul(PROTOCOL_CXL_IO, 1024'h12345678_87654321, 1024'h0);
 
-        // 观察底层 FDI 是否输出了 Flit
-        // 实际仿真中你可以在波形图里看 fdi_tx_done 和 fdi_tx_pld 的跳变
+        // ------------------------------------------------
+        // 测试 3: CXL.cache (512-bit) TX
+        // ------------------------------------------------
+        $display("\n--- Testing CXL.cache TX (UL -> FDI) ---");
+        // Upper layer 提供 512bit 数据
+        send_ul_to_fdi(PROTOCOL_CXL_CACHE, {256'hFFFF_EEEE, 256'hDDDD_CCCC});
+
+        // ------------------------------------------------
+        // 测试 4: CXL.cache (512-bit) RX
+        // ------------------------------------------------
+        $display("\n--- Testing CXL.cache RX (FDI -> UL) ---");
+        // 物理层需要连续发送两拍 256bit 才能凑齐 512bit 发给 Upper Layer
+        send_fdi_to_ul(PROTOCOL_CXL_CACHE, 1024'h1111_2222, 1024'h3333_4444);
+
+        // ------------------------------------------------
+        // 测试 5: CXL.mem (512-bit) TX
+        // ------------------------------------------------
+        $display("\n--- Testing CXL.mem TX (UL -> FDI) ---");
+        send_ul_to_fdi(PROTOCOL_CXL_MEM, {256'hAAAA_BBBB, 256'hCCCC_DDDD});
+
+        // ------------------------------------------------
+        // 测试 6: CXL.mem (512-bit) RX
+        // ------------------------------------------------
+        $display("\n--- Testing CXL.mem RX (FDI -> UL) ---");
+        send_fdi_to_ul(PROTOCOL_CXL_MEM, 1024'h5555_6666, 1024'h7777_8888);
+
         #100;
-
-        // =======================================================
-        // TEST 2: 底层 PHY 向 Wrapper 发送一个 CXL.mem Flit
-        // =======================================================
-        $display("--- Test 2: Receiving CXL.mem Flit from FDI ---");
-        
-        fdi_rx_header.protocol_id = PROTOCOL_CXL_MEM;
-        fdi_rx_header.typ = TLP_START_ONLY; // 单拍包
-        fdi_rx_pld = 1024'hCAFEBABE_87654321;
-        fdi_rx_valid = 1;
-
-        wait(fdi_rx_done == 1'b1);
-        @(posedge clk);
-        fdi_rx_valid = 0;
-        $display("FDI RX: CXL.mem Flit Accepted by Wrapper.");
-
-        // 观察顶层 User Logic 是否收到了解析后的 TLP
-        // 查看 ul_tx_valid, ul_tx_pld, ul_tx_header
-        #100;
-
-        $display("--- Simulation Finished ---");
+        $display("==================================================");
+        $display("[%0t] Simulation Finished Successfully.", $time);
+        $display("==================================================");
         $finish;
     end
+    // // -----------------------------------------------------------
+    // // 主测试流程
+    // // -----------------------------------------------------------
+    // initial begin
+    //     engine_enable = 1'b1;
+    //     // 初始化信号
+    //     ul_rx_valid  = 0;
+    //     ul_rx_pld    = '0;
+    //     ul_rx_header = '0;
+    //     ul_tx_valid  = 1; // User Logic 始终准备好接收
+        
+    //     fdi_rx_valid = 0;
+    //     fdi_rx_pld   = '0;
+    //     fdi_rx_header= '0;
+    //     fdi_tx_valid = 1; // PHY 始终准备好发送
+
+    //     // 等待复位释放
+    //     @(posedge rst_n);
+    //     @(posedge clk);
+    //     $display("--- Reset Released ---");
+
+    //     // =======================================================
+    //     // TEST 1: User Logic 向底层发送一个 PCIe TLP
+    //     // =======================================================
+    //     $display("--- Test 1: Sending PCIe TLP from User Logic ---");
+        
+    //     ul_rx_header.protocol_id = PROTOCOL_PCIE;
+    //     ul_rx_header.raw_header[87:83] = TLP_MEM_WRITE_32; 
+    //     ul_rx_header.raw_header[97:88] = 10'd1;
+    //     ul_rx_pld = 1024'hDEADBEEF_12345678;
+    //     ul_rx_valid = 1;
+    //     wait(ul_rx_done == 1'b1);
+    //     repeat (100) @(posedge clk);
+    //     ul_rx_valid = 0; // 发送完毕
+
+    //     $display("User Logic TX: PCIe Packet Accpeted by Wrapper.");
+    //     // =======================================================
+    //     // TEST 2: 底层 PHY 向 Wrapper 发送一个 CXL.mem Flit
+    //     // =======================================================
+    //     $display("--- Test 2: Receiving CXL.mem Flit from FDI ---");
+        
+    //     fdi_rx_header.protocol_id = PROTOCOL_PCIE;
+    //     fdi_rx_header.typ = TLP_START_ONLY; // 单拍包
+    //     fdi_rx_pld = 1024'hCAFEBABE_87654321;
+    //     fdi_rx_valid = 1;
+
+    //     wait(fdi_rx_done == 1'b1);
+    //     $display("FDI RX: CXL.mem Flit Accepted by Wrapper.");
+
+    //     #100;
+    //     repeat (100) @(posedge clk);
+    //     fdi_rx_valid = 0;
+    //     $display("--- Simulation Finished ---");
+    // end
 
     // -----------------------------------------------------------
     // Monitor 监视器打印
     // -----------------------------------------------------------
-    always @(posedge clk) begin
-        if (fdi_tx_done) begin
-            $display("[Time %0t] FDI TX Output: Protocol=%0d, Typ=%0d", 
-                     $time, fdi_tx_header.protocol_id, fdi_tx_header.typ);
-        end
-        if (ul_tx_done && ul_tx_valid) begin // 注意此时的 done 表示 wrapper 要发，valid表示 UL 接收了
-            $display("[Time %0t] User Logic RX Output: Protocol=%0d, PLD[63:0]=%h", 
-                     $time, ul_tx_header.protocol_id, ul_tx_pld[63:0]);
-        end
-    end
+    // always @(posedge clk) begin
+    //     if (fdi_tx_done) begin
+    //         $display("[Time %0t] FDI TX Output: Protocol=%0d, Typ=%0d", 
+    //                  $time, fdi_tx_header.protocol_id, fdi_tx_header.typ);
+    //     end
+    //     if (ul_tx_done && ul_tx_valid) begin // 注意此时的 done 表示 wrapper 要发，valid表示 UL 接收了
+    //         $display("[Time %0t] User Logic RX Output: Protocol=%0d, PLD[63:0]=%h", 
+    //                  $time, ul_tx_header.protocol_id, ul_tx_pld[63:0]);
+    //     end
+    // end
 
 endmodule

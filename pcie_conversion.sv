@@ -77,35 +77,6 @@ import ucie_pkg::*;
 
 
     //=============================================================
-    // Outstanding TLP
-    //=============================================================
-    always_ff @(posedge clk or negedge rst_n) begin
-        if (!rst_n) begin
-            outstanding_cnt <= '0;
-            outstanding_ptr <= '0;
-            for(int k=0; k<MAX_OUTSTANDING_TLPs; k++) outstanding_tlps[k].valid <= 1'b0;
-        end else if (engine_enable) begin
-            if (req_add_outstanding && outstanding_cnt < MAX_OUTSTANDING_TLPs) begin
-                outstanding_tlps[outstanding_ptr] <= req_add_data;
-                outstanding_ptr <= outstanding_ptr + 1; 
-            end
-            
-            if (req_remove_outstanding) begin
-                for(int i=0; i<MAX_OUTSTANDING_TLPs; i++) begin
-                    if (outstanding_tlps[i].valid && (outstanding_tlps[i].tag == req_remove_tag)) begin
-                        outstanding_tlps[i].valid <= 1'b0;
-                    end
-                end
-            end
-            
-            if (req_add_outstanding && !req_remove_outstanding && outstanding_cnt < MAX_OUTSTANDING_TLPs)
-                outstanding_cnt <= outstanding_cnt + 1;
-            else if (!req_add_outstanding && req_remove_outstanding && outstanding_cnt > 0)
-                outstanding_cnt <= outstanding_cnt - 1;
-        end
-    end
-
-    //=============================================================
     // PCIe TLP to UCIe FLIT conversion
     //=============================================================
     always_ff @(posedge clk or negedge rst_n) begin
@@ -116,9 +87,6 @@ import ucie_pkg::*;
             converted_flit <= '0;
         end else if (engine_enable) begin
             req_add_outstanding <= 1'b0;
-
-            
-            if (!rx_tlp_fifo_empty) begin 
                 if (total_flit == 1) begin
                     converted_flit.header.typ <= TLP_START_ONLY;
                 end else begin
@@ -140,20 +108,11 @@ import ucie_pkg::*;
                 converted_flit.header.protocol_id <= PROTOCOL_PCIE; 
                 converted_flit.header.fmt <= FLIT_68B_STD;
                 converted_flit.data <= raw_tlp.data; 
-                converted_flit.valid <= 1'b1;
+                converted_flit.done <= 1'b1;
                 converted_flit.timestamp <= raw_tlp.timestamp;
                 
-                if ((raw_tlp.header.typ == TLP_MEM_READ_32 || raw_tlp.header.typ == TLP_MEM_READ_64) && flit_idx == 0) begin
-                    if (outstanding_cnt < MAX_OUTSTANDING_TLPs) begin
-                        req_add_outstanding <= 1'b1;
-                        req_add_data.valid <= 1'b1;
-                        req_add_data.timestamp <= raw_tlp.timestamp;
-                        req_add_data.tag <= raw_tlp.header.tag;
-                    end
-                end
             end else begin
-                converted_flit.valid <= 1'b0;
-            end
+                converted_flit.done <= 1'b0;
         end
     end
     
@@ -188,9 +147,9 @@ import ucie_pkg::*;
             remain_tlp <= 0;
         end else if (engine_enable) begin
             req_remove_outstanding <= 1'b0;
-            converted_tlp.valid <= 1'b0;
+            converted_tlp.done <= 1'b0;
             converted_tlp_eop <= 1'b0;
-            if (!rx_flit_fifo_empty) begin
+            converted_tlp.timestamp <= raw_flit.timestamp;
                 if (rx_state == RX_IDLE) begin
                     converted_tlp.header.length <= raw_flit.data[97:88];
                     converted_tlp.header.typ <= tlp_typ_pack'(raw_flit.data[87:83]);
@@ -199,13 +158,13 @@ import ucie_pkg::*;
                         converted_tlp_eop <= 1'b1;
                         rx_state <= RX_IDLE;
                         converted_tlp.data <= raw_flit.data;
-                        converted_tlp.valid <= 1'b1;
+                        converted_tlp.done <= 1'b1;
                     end else begin
                         remain_tlp <= total_tlp;
                         converted_tlp_eop <= 1'b0;
                         rx_state <= RX_PAYLOAD;
                         converted_tlp.data <= raw_flit.data;
-                        converted_tlp.valid <= 1'b1;
+                        converted_tlp.done <= 1'b1;
                     end
                 end else begin
                     converted_tlp.header <= converted_tlp.header;
@@ -218,43 +177,9 @@ import ucie_pkg::*;
                         rx_state <= RX_PAYLOAD;
                     end
                 end
-            end
         end
     end
     
-
-
-   // always_ff @(posedge clk or negedge rst_n) begin
-   //      if (!rst_n) begin
-   //          req_remove_outstanding <= 1'b0;
-   //          req_remove_tag <= '0;
-   //          converted_tlp <= '0;
-   //          current_flit <= '0;
-   //          converted_tlp_eop <= '0
-   //      end else if (engine_enable) begin
-   //          req_remove_outstanding <= 1'b0;
-            
-   //          converted_tlp.valid <= 1'b0; 
-   //          converted_tlp_eop <= 1'b0;
-
-   //          if (!rx_flit_fifo_empty) begin
-
-   //              if(raw_flit.valid && (raw_flit.header.protocol_id == PROTOCOL_PCIE)) begin
-                    
-   //                  // reconstruct TLP DATA
-   //                  converted_tlp.data <= raw_flit.data; 
-   //                  converted_tlp.valid <= 1'b1;
-   //                  converted_tlp.timestamp <= raw_flit.timestamp;
-                    
-   //                  if (tlp_typ_pack'(raw_flit.data[87:83]) == TLP_COMPLETION || 
-   //                      tlp_typ_pack'(raw_flit.data[87:83]) == TLP_COMPLETION_D) begin
-   //                      req_remove_outstanding <= 1'b1;
-   //                      req_remove_tag <= raw_flit.data[102:98]; 
-   //                  end
-   //              end
-   //          end
-   //      end
-   //  end
 endmodule : pcie_conversion
 
 

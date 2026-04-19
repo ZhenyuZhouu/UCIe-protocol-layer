@@ -1,1 +1,1 @@
-D:/altera/questa_fse/win64/VisualizerRls/bin/viscom.exe -nolock -quiet -jmem_size 934320 work.tb_ucie_protocol_wrapper -quiet -auto_acc_if_foreign -work work +acc -allow_unnamed -o _opt2 -id 1-08bfb8c534ed-69ce39e3-162-51ec +__betafsm
+D:/altera/questa_fse/win64/VisualizerRls/bin/viscom.exe -nolock -quiet -jmem_size 934320 work.tb_ucie_protocol_wrapper(fast) -quiet -auto_acc_if_foreign -work work +acc -allow_unnamed -o _opt2 -id 3-08bfb8c534ed-69cfff20-39a-87b0 +__betafsm
