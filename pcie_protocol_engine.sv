@@ -45,7 +45,7 @@ import ucie_pkg::*;
     ucie_flit_pack  flit_reg_in, flit_reg_out, current_flit;
     ucie_flit_pack  converted_flit; 
     
-    always_ff @(posedge clk or negedge rst_n) begin
+    always_ff @(posedge clk) begin
         if (!rst_n) begin
             clk_cnt <= 0;
         end else begin
@@ -78,7 +78,7 @@ import ucie_pkg::*;
     //======================================================
     // FIFO instantialize
     //======================================================
-    FIFO #( .B(FIFO_W), .W(8) ) FIFO_inst1 (
+    bram2FIFO #( .B(FIFO_W), .W(3) ) FIFO_inst1 (
         .clk(clk), .rst_n(rst_n),
         .wr(tlp_rx_valid),
         .rd(engine_enable && !rx_tlp_fifo_empty), 
@@ -88,7 +88,7 @@ import ucie_pkg::*;
         .r_data(tlp_reg_out)
     );
     
-    FIFO #( .B($bits(ucie_flit_pack)), .W(8) ) FIFO_inst2 (
+    bram2FIFO #( .B($bits(ucie_flit_pack)), .W(3) ) FIFO_inst2 (
         .clk(clk), .rst_n(rst_n),
         .wr(fdi_rx_valid),
         .rd(engine_enable && !rx_flit_fifo_empty),
@@ -112,7 +112,7 @@ import ucie_pkg::*;
     // =============================================================
     // FDI Transmission
     // =============================================================
-    always_ff @(posedge clk or negedge rst_n) begin
+    always_ff @(posedge clk) begin
         if (!rst_n) begin
             fdi_tx_done <= 1'b0;
             fdi_tx_header <= '0;
@@ -131,7 +131,7 @@ import ucie_pkg::*;
     // =============================================================
     // TLP Transmission
     // =============================================================
-    always_ff @(posedge clk or negedge rst_n) begin
+    always_ff @(posedge clk) begin
         if (!rst_n) begin
             tlp_tx_done <= 1'b0;
             tlp_tx_header <= '0;

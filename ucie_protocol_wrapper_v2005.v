@@ -10,7 +10,7 @@ module ucie_protocol_wrapper (
 	ul_tx_pld,
 	ul_tx_done,
 	ul_tx_valid,
-	o_fdi_rx_header,
+	fdi_rx_header,
 	fdi_rx_pld,
 	fdi_rx_valid,
 	fdi_rx_done,
@@ -35,7 +35,7 @@ module ucie_protocol_wrapper (
 	output reg [1023:0] ul_tx_pld;
 	output reg ul_tx_done;
 	input wire ul_tx_valid;
-	input wire [18:0] o_fdi_rx_header;
+	input wire [18:0] fdi_rx_header;
 	input wire [1023:0] fdi_rx_pld;
 	input wire fdi_rx_valid;
 	output reg fdi_rx_done;
@@ -60,6 +60,7 @@ module ucie_protocol_wrapper (
 	reg pcie_to_fdi_valid;
 	reg cxl_to_fdi_valid;
 	reg fdi_tx_rr_cnt;
+	reg cxl_fdi_tx_half_sent;
 	reg [2:0] current_fdi_tx_state;
 	reg [2:0] next_fdi_tx_state;
 	reg i_pcie_rx_valid;
@@ -160,32 +161,43 @@ module ucie_protocol_wrapper (
 		.cxl_cache_tx_valid(i_cxl_cache_tx_valid),
 		.cxl_cache_tx_done(i_cxl_cache_tx_done)
 	);
-	assign fdi_to_pcie_valid = (fdi_rx_valid && (o_fdi_rx_header[18-:3] == 3'b001) ? 1'b1 : 1'b0);
-	assign fdi_to_cxl_valid = (fdi_rx_valid && (o_fdi_rx_header[18-:3] != 3'b001) ? 1'b1 : 1'b0);
+	assign fdi_to_pcie_valid = (fdi_rx_valid && (fdi_rx_header[18-:3] == 3'b001) ? 1'b1 : 1'b0);
+	assign fdi_to_cxl_valid = (fdi_rx_valid && (fdi_rx_header[18-:3] != 3'b001) ? 1'b1 : 1'b0);
 	assign fdi_to_pcie_pld = fdi_rx_pld[FLIT_WIDTH - 1:0];
-	assign fdi_to_pcie_header = o_fdi_rx_header;
+	assign fdi_to_pcie_header = fdi_rx_header;
 	assign fdi_to_cxl_pld = fdi_rx_pld[FLIT_WIDTH - 1:0];
-	assign fdi_to_cxl_header = o_fdi_rx_header;
+	assign fdi_to_cxl_header = fdi_rx_header;
 	always @(*) begin
 		if (_sv2v_0)
 			;
 		fdi_rx_done = 1'b0;
 		if (fdi_rx_valid) begin
-			if (o_fdi_rx_header[18-:3] == 3'b001)
+			if (fdi_rx_header[18-:3] == 3'b001)
 				fdi_rx_done = fdi_to_pcie_done;
 			else
 				fdi_rx_done = fdi_to_cxl_done;
 		end
 	end
-	always @(posedge clk or negedge rst_n)
+	always @(posedge clk)
 		if (!rst_n) begin
 			current_fdi_tx_state <= 3'd0;
 			fdi_tx_rr_cnt <= 1'b0;
+			cxl_fdi_tx_half_sent <= 1'b0;
 		end
 		else begin
 			current_fdi_tx_state <= next_fdi_tx_state;
-			if (current_fdi_tx_state == 3'd0)
+			if (current_fdi_tx_state == 3'd0) begin
 				fdi_tx_rr_cnt <= ~fdi_tx_rr_cnt;
+				cxl_fdi_tx_half_sent <= 1'b0;
+			end
+			else if (((current_fdi_tx_state == 3'd1) && cxl_to_fdi_done) && fdi_tx_valid) begin
+				if ((cxl_to_fdi_header[18-:3] == 3'b011) || (cxl_to_fdi_header[18-:3] == 3'b010))
+					cxl_fdi_tx_half_sent <= ~cxl_fdi_tx_half_sent;
+				else
+					cxl_fdi_tx_half_sent <= 1'b0;
+			end
+			else if (current_fdi_tx_state != 3'd1)
+				cxl_fdi_tx_half_sent <= 1'b0;
 		end
 	always @(*) begin
 		if (_sv2v_0)
@@ -204,11 +216,15 @@ module ucie_protocol_wrapper (
 				else if (pcie_to_fdi_done)
 					next_fdi_tx_state = 3'd2;
 			3'd2:
-				if ((((cxl_to_fdi_header[18-:3] == 3'b100) || 3'b011) || 3'b010) && fdi_tx_valid)
+				if (pcie_to_fdi_done && fdi_tx_valid)
 					next_fdi_tx_state = 3'd0;
 			3'd1:
-				if ((pcie_to_fdi_header[18-:3] == 3'b001) && fdi_tx_valid)
-					next_fdi_tx_state = 3'd0;
+				if (cxl_to_fdi_done && fdi_tx_valid) begin
+					if (cxl_to_fdi_header[18-:3] == 3'b100)
+						next_fdi_tx_state = 3'd0;
+					else if (((cxl_to_fdi_header[18-:3] == 3'b011) || (cxl_to_fdi_header[18-:3] == 3'b010)) && cxl_fdi_tx_half_sent)
+						next_fdi_tx_state = 3'd0;
+				end
 			default: next_fdi_tx_state = 3'd0;
 		endcase
 	end
@@ -279,7 +295,7 @@ module ucie_protocol_wrapper (
 			default: ul_rx_done = 1'b1;
 		endcase
 	end
-	always @(posedge clk or negedge rst_n)
+	always @(posedge clk)
 		if (!rst_n) begin
 			current_to_ul_state <= 3'd4;
 			to_ul_rr_cnt <= 0;
@@ -336,7 +352,7 @@ module ucie_protocol_wrapper (
 				if ((i_pcie_tx_done && i_pcie_tx_eop) && ul_tx_valid)
 					next_to_ul_state = 3'd4;
 			3'd1:
-				if ((i_cxl_io_tx_done && i_pcie_tx_eop) && ul_tx_valid)
+				if (i_cxl_io_tx_done && ul_tx_valid)
 					next_to_ul_state = 3'd4;
 			3'd2:
 				if (i_cxl_mem_tx_done && ul_tx_valid)
@@ -352,6 +368,10 @@ module ucie_protocol_wrapper (
 		ul_tx_pld = 1'sb0;
 		ul_tx_header = 1'sb0;
 		ul_tx_done = 1'b0;
+		i_pcie_tx_valid = 1'b0;
+		i_cxl_io_tx_valid = 1'b0;
+		i_cxl_mem_tx_valid = 1'b0;
+		i_cxl_cache_tx_valid = 1'b0;
 		case (current_to_ul_state)
 			3'd0: begin
 				ul_tx_pld[255:0] = i_pcie_tx_pld;

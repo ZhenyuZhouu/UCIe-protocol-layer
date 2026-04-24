@@ -41,7 +41,7 @@ module pcie_conversion (
 		total_flit = ((total_byte + (FLIT_WIDTH / 8)) - 1) / (FLIT_WIDTH / 8);
 	end
 	localparam signed [31:0] FIFO_W = 316;
-	always @(posedge clk or negedge rst_n)
+	always @(posedge clk)
 		if (!rst_n) begin
 			flit_idx <= 1'sb0;
 			req_add_outstanding <= 1'b0;
@@ -81,7 +81,7 @@ module pcie_conversion (
 		else
 			total_tlp = ((raw_flit[43-:10] * 4) + 12) / 32;
 	end
-	always @(posedge clk or negedge rst_n)
+	always @(posedge clk)
 		if (~rst_n) begin
 			req_remove_outstanding <= 1'b0;
 			req_remove_tag <= 1'sb0;

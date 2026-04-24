@@ -79,6 +79,7 @@ module cxl_protocol_engine
     cxl_mem_pack    cxl_mem_fifo_out;
     logic           cxl_io_pop, cxl_cache_pop, cxl_mem_pop;
     logic           cxl_io_empty, cxl_cache_empty, cxl_mem_empty;
+    logic           cxl_io_full, cxl_cache_full, cxl_mem_full;
     logic [7:0]     tx_rr_cnt;
     logic [1023:0]  tx_shifter;
     logic [15:0]    tx_flit_cnt, tx_current_idx;
@@ -100,29 +101,33 @@ module cxl_protocol_engine
     //=========================================================================
     
     // --- TX FIFOs ---
-    FIFO #(.B($bits(pcie_tlp_pack)), .W(8)) tx_fifo_io (
+    bram2FIFO #(.B($bits(pcie_tlp_pack)), .W(3)) tx_fifo_io (
         .clk(clk), .rst_n(rst_n),
         .wr(cxl_io_rx_valid), .rd(cxl_io_pop),
         .w_data({cxl_io_rx_pld, cxl_io_rx_header, cxl_io_rx_valid}),
         .empty(cxl_io_empty), .r_data(cxl_io_fifo_out),
-        .full(cxl_io_rx_done)
+        .full(cxl_io_full)
     );
 
-    FIFO #(.B($bits(cxl_cache_pack)), .W(8)) tx_fifo_cache (
+    bram2FIFO #(.B($bits(cxl_cache_pack)), .W(3)) tx_fifo_cache (
         .clk(clk), .rst_n(rst_n),
         .wr(cxl_cache_rx_valid), .rd(cxl_cache_pop),
         .w_data({cxl_cache_rx_pld, cxl_cache_rx_header, cxl_cache_rx_valid}),
         .empty(cxl_cache_empty), .r_data(cxl_cache_fifo_out),
-        .full(cxl_cache_rx_done)
+        .full(cxl_cache_full)
     );
 
-    FIFO #(.B($bits(cxl_mem_pack)), .W(8)) tx_fifo_mem (
+    bram2FIFO #(.B($bits(cxl_mem_pack)), .W(3)) tx_fifo_mem (
         .clk(clk), .rst_n(rst_n),
         .wr(cxl_mem_rx_valid), .rd(cxl_mem_pop),
         .w_data({cxl_mem_rx_pld, cxl_mem_rx_header, cxl_mem_rx_valid}),
         .empty(cxl_mem_empty), .r_data(cxl_mem_fifo_out),
-        .full(cxl_mem_rx_done)
+        .full(cxl_mem_full)
     );
+
+    assign cxl_io_rx_done = !cxl_io_full;
+    assign cxl_cache_rx_done = !cxl_cache_full;
+    assign cxl_mem_rx_done = !cxl_mem_full;
 
     pcie_conversion #(
         .FLIT_WIDTH(FLIT_WIDTH), .MAX_OUTSTANDING_TLPs(MAX_OUTSTANDING_TLPs)
@@ -132,7 +137,7 @@ module cxl_protocol_engine
     );
 
     // --- TX State Machine ---
-    always_ff @(posedge clk or negedge rst_n) begin
+    always_ff @(posedge clk) begin
         if (!rst_n) begin
             tx_state <= TX_IDLE;
             tx_rr_cnt <= 0;
@@ -145,8 +150,7 @@ module cxl_protocol_engine
             tx_shifter <= 0;
             fdi_tx_pld <= 0;
             fdi_tx_header <= 0;
-        end else begin
-            if (engine_enable) begin
+        end else if (engine_enable) begin
                 // Defaults
                 cxl_io_pop <= 0; 
                 cxl_cache_pop <= 0; 
@@ -256,7 +260,6 @@ module cxl_protocol_engine
                         end
                     end
                 endcase
-            end
         end
     end
 
@@ -264,7 +267,7 @@ module cxl_protocol_engine
     // RX PATH (FDI -> CXL) - Demux & Reassembly
     //=========================================================================
 
-    always_ff @(posedge clk or negedge rst_n) begin
+    always_ff @(posedge clk) begin
         if (!rst_n) begin
             rx_state <= RX_IDLE;
             fdi_rx_done <= 0;
@@ -282,8 +285,7 @@ module cxl_protocol_engine
             cxl_cache_tx_header <= 0;
             cxl_mem_tx_pld <= 0;
             cxl_mem_tx_header <= 0;
-        end else begin
-            if (engine_enable) begin
+        end else if (engine_enable) begin
                 cxl_io_tx_done <= 0;
                 cxl_cache_tx_done <= 0;
                 cxl_mem_tx_done <= 0;
@@ -362,7 +364,6 @@ module cxl_protocol_engine
                         end
                     end
                 endcase
-            end
         end
     end
 

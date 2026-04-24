@@ -188,7 +188,7 @@ end
 //fdi Tx FSM
 //=======================================
 
-always_ff @(posedge clk or negedge rst_n) begin
+always_ff @(posedge clk) begin
     if (!rst_n) begin
         current_fdi_tx_state <= FDI_TX_IDLE;
         fdi_tx_rr_cnt        <= 1'b0;
@@ -335,7 +335,7 @@ end
 //=======================================
 //Tx to user logic
 //=======================================
-always_ff @(posedge clk or negedge rst_n) begin
+always_ff @(posedge clk) begin
 	if (!rst_n) begin
 		current_to_ul_state <= TO_UL_IDLE;
 		to_ul_rr_cnt <= 0;

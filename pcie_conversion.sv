@@ -79,7 +79,7 @@ import ucie_pkg::*;
     //=============================================================
     // PCIe TLP to UCIe FLIT conversion
     //=============================================================
-    always_ff @(posedge clk or negedge rst_n) begin
+    always_ff @(posedge clk) begin
         if (!rst_n) begin
             flit_idx <= '0;
             req_add_outstanding <= 1'b0;
@@ -137,7 +137,7 @@ import ucie_pkg::*;
     end
 
 
-    always_ff @(posedge clk or negedge rst_n) begin
+    always_ff @(posedge clk) begin
         if(~rst_n) begin
             req_remove_outstanding <= 1'b0;
             req_remove_tag <= '0;

@@ -56,7 +56,7 @@ module pcie_protocol_engine (
 	wire [308:0] flit_reg_out;
 	wire [308:0] current_flit;
 	wire [308:0] converted_flit;
-	always @(posedge clk or negedge rst_n)
+	always @(posedge clk)
 		if (!rst_n)
 			clk_cnt <= 0;
 		else
@@ -74,9 +74,9 @@ module pcie_protocol_engine (
 		fdi_rx_done = !rx_flit_fifo_full;
 	end
 	localparam signed [31:0] FIFO_W = 316;
-	FIFO #(
+	bram2FIFO #(
 		.B(FIFO_W),
-		.W(8)
+		.W(3)
 	) FIFO_inst1(
 		.clk(clk),
 		.rst_n(rst_n),
@@ -87,9 +87,9 @@ module pcie_protocol_engine (
 		.empty(rx_tlp_fifo_empty),
 		.r_data(tlp_reg_out)
 	);
-	FIFO #(
+	bram2FIFO #(
 		.B(309),
-		.W(8)
+		.W(3)
 	) FIFO_inst2(
 		.clk(clk),
 		.rst_n(rst_n),
@@ -113,7 +113,7 @@ module pcie_protocol_engine (
 		.raw_tlp(tlp_reg_out),
 		.converted_tlp_eop(tlp_tx_eop)
 	);
-	always @(posedge clk or negedge rst_n)
+	always @(posedge clk)
 		if (!rst_n) begin
 			fdi_tx_done <= 1'b0;
 			fdi_tx_header <= 1'sb0;
@@ -128,7 +128,7 @@ module pcie_protocol_engine (
 			else
 				fdi_tx_done <= 1'b0;
 		end
-	always @(posedge clk or negedge rst_n)
+	always @(posedge clk)
 		if (!rst_n) begin
 			tlp_tx_done <= 1'b0;
 			tlp_tx_header <= 1'sb0;
