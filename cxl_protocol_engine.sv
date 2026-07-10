@@ -86,8 +86,8 @@ module cxl_protocol_engine
     logic           io_conversion_ena;//pcie/IO conversion enable sign
     ucie_flit_pack  flit_rx_reg;
 
-    pcie_tlp_pack   converted_cxl_io;
-    ucie_flit_pack  converted_tlp;
+    ucie_flit_pack  converted_cxl_io;
+    pcie_tlp_pack   converted_tlp;
     e_TX_STATE      tx_state;
 
     e_RX_STATE      rx_state;
@@ -102,15 +102,17 @@ module cxl_protocol_engine
     
     // --- TX FIFOs ---
     bram2FIFO #(.B($bits(pcie_tlp_pack)), .W(3)) tx_fifo_io (
-        .clk(clk), .rst_n(rst_n),
+        .wr_clk(clk), .rd_clk(clk),
+        .wrrst_n(rst_n), .rdrst_n(rst_n),
         .wr(cxl_io_rx_valid), .rd(cxl_io_pop),
-        .w_data({cxl_io_rx_pld, cxl_io_rx_header, cxl_io_rx_valid}),
+        .w_data({cxl_io_rx_pld, cxl_io_rx_header, 1'b0, cxl_io_rx_valid}),
         .empty(cxl_io_empty), .r_data(cxl_io_fifo_out),
         .full(cxl_io_full)
     );
 
     bram2FIFO #(.B($bits(cxl_cache_pack)), .W(3)) tx_fifo_cache (
-        .clk(clk), .rst_n(rst_n),
+        .wr_clk(clk), .rd_clk(clk),
+        .wrrst_n(rst_n), .rdrst_n(rst_n),
         .wr(cxl_cache_rx_valid), .rd(cxl_cache_pop),
         .w_data({cxl_cache_rx_pld, cxl_cache_rx_header, cxl_cache_rx_valid}),
         .empty(cxl_cache_empty), .r_data(cxl_cache_fifo_out),
@@ -118,7 +120,8 @@ module cxl_protocol_engine
     );
 
     bram2FIFO #(.B($bits(cxl_mem_pack)), .W(3)) tx_fifo_mem (
-        .clk(clk), .rst_n(rst_n),
+        .wr_clk(clk), .rd_clk(clk),
+        .wrrst_n(rst_n), .rdrst_n(rst_n),
         .wr(cxl_mem_rx_valid), .rd(cxl_mem_pop),
         .w_data({cxl_mem_rx_pld, cxl_mem_rx_header, cxl_mem_rx_valid}),
         .empty(cxl_mem_empty), .r_data(cxl_mem_fifo_out),

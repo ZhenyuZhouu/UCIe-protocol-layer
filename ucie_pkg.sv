@@ -86,7 +86,6 @@ package ucie_pkg;
         pcie_tlp_header_pack header;
         logic                done;
         logic				 valid;
-        logic[31:0]          timestamp;
     } pcie_tlp_pack;
     
     typedef struct packed {
@@ -94,7 +93,6 @@ package ucie_pkg;
         ucie_flit_header_pack  header;
         logic                  done;
         logic				   valid;
-        logic[31:0]            timestamp;
     } ucie_flit_pack;
 
  	typedef struct packed {

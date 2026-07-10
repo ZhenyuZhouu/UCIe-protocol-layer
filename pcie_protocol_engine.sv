@@ -38,33 +38,22 @@ import ucie_pkg::*;
     
     logic           rx_tlp_fifo_full, rx_tlp_fifo_empty;
     logic           rx_flit_fifo_full, rx_flit_fifo_empty;
-    logic [31:0]    clk_cnt;
     
     pcie_tlp_pack   tlp_reg_in, tlp_reg_out, current_tlp;
     pcie_tlp_pack   converted_tlp; 
     ucie_flit_pack  flit_reg_in, flit_reg_out, current_flit;
     ucie_flit_pack  converted_flit; 
     
-    always_ff @(posedge clk) begin
-        if (!rst_n) begin
-            clk_cnt <= 0;
-        end else begin
-            clk_cnt <= clk_cnt + 1;
-        end
-    end
-    
     always_comb begin
         tlp_reg_in = '{
                     data: tlp_rx_pld,
                     header: tlp_rx_header,
                     valid: tlp_rx_valid,
-                    done: 1'b0,
-                    timestamp: clk_cnt
+                    done: 1'b0
                     };
         flit_reg_in = '{
                     data: fdi_rx_pld,
                     header: fdi_rx_header,
-                    timestamp: clk_cnt,
                     valid: fdi_rx_valid,
                     done: 1'b0
         };
@@ -79,7 +68,8 @@ import ucie_pkg::*;
     // FIFO instantialize
     //======================================================
     bram2FIFO #( .B(FIFO_W), .W(3) ) FIFO_inst1 (
-        .clk(clk), .rst_n(rst_n),
+        .wr_clk(clk), .rd_clk(clk),
+        .wrrst_n(rst_n), .rdrst_n(rst_n),
         .wr(tlp_rx_valid),
         .rd(engine_enable && !rx_tlp_fifo_empty), 
         .w_data(tlp_reg_in),
@@ -89,7 +79,8 @@ import ucie_pkg::*;
     );
     
     bram2FIFO #( .B($bits(ucie_flit_pack)), .W(3) ) FIFO_inst2 (
-        .clk(clk), .rst_n(rst_n),
+        .wr_clk(clk), .rd_clk(clk),
+        .wrrst_n(rst_n), .rdrst_n(rst_n),
         .wr(fdi_rx_valid),
         .rd(engine_enable && !rx_flit_fifo_empty),
         .w_data(flit_reg_in),

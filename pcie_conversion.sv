@@ -17,7 +17,6 @@ import ucie_pkg::*;
 	typedef struct packed {
         logic                  valid;
         logic[15:0]            tag;
-        logic[31:0]            timestamp;
     } outstanding_tlps_pack;
     
 	outstanding_tlps_pack outstanding_tlps[MAX_OUTSTANDING_TLPs-1:0] = '{default: '0}; 
@@ -109,7 +108,6 @@ import ucie_pkg::*;
                 converted_flit.header.fmt <= FLIT_68B_STD;
                 converted_flit.data <= raw_tlp.data; 
                 converted_flit.done <= 1'b1;
-                converted_flit.timestamp <= raw_tlp.timestamp;
                 
             end else begin
                 converted_flit.done <= 1'b0;
@@ -149,7 +147,6 @@ import ucie_pkg::*;
             req_remove_outstanding <= 1'b0;
             converted_tlp.done <= 1'b0;
             converted_tlp_eop <= 1'b0;
-            converted_tlp.timestamp <= raw_flit.timestamp;
                 if (rx_state == RX_IDLE) begin
                     converted_tlp.header.length <= raw_flit.data[97:88];
                     converted_tlp.header.typ <= tlp_typ_pack'(raw_flit.data[87:83]);

@@ -47,20 +47,14 @@ module pcie_protocol_engine (
 	wire rx_tlp_fifo_empty;
 	wire rx_flit_fifo_full;
 	wire rx_flit_fifo_empty;
-	reg [31:0] clk_cnt;
-	reg [315:0] tlp_reg_in;
-	wire [315:0] tlp_reg_out;
-	wire [315:0] current_tlp;
-	wire [315:0] converted_tlp;
-	reg [308:0] flit_reg_in;
-	wire [308:0] flit_reg_out;
-	wire [308:0] current_flit;
-	wire [308:0] converted_flit;
-	always @(posedge clk)
-		if (!rst_n)
-			clk_cnt <= 0;
-		else
-			clk_cnt <= clk_cnt + 1;
+	reg [283:0] tlp_reg_in;
+	wire [283:0] tlp_reg_out;
+	wire [283:0] current_tlp;
+	wire [283:0] converted_tlp;
+	reg [276:0] flit_reg_in;
+	wire [276:0] flit_reg_out;
+	wire [276:0] current_flit;
+	wire [276:0] converted_flit;
 	function automatic [255:0] sv2v_cast_256;
 		input reg [255:0] inp;
 		sv2v_cast_256 = inp;
@@ -68,12 +62,12 @@ module pcie_protocol_engine (
 	always @(*) begin
 		if (_sv2v_0)
 			;
-		tlp_reg_in = {tlp_rx_pld, tlp_rx_header, 1'b0, tlp_rx_valid, clk_cnt};
-		flit_reg_in = {sv2v_cast_256(fdi_rx_pld), fdi_rx_header, 1'b0, fdi_rx_valid, clk_cnt};
+		tlp_reg_in = {tlp_rx_pld, tlp_rx_header, 1'b0, tlp_rx_valid};
+		flit_reg_in = {sv2v_cast_256(fdi_rx_pld), fdi_rx_header, 1'b0, fdi_rx_valid};
 		tlp_rx_done = !rx_tlp_fifo_full;
 		fdi_rx_done = !rx_flit_fifo_full;
 	end
-	localparam signed [31:0] FIFO_W = 316;
+	localparam signed [31:0] FIFO_W = 284;
 	bram2FIFO #(
 		.B(FIFO_W),
 		.W(3)
@@ -88,7 +82,7 @@ module pcie_protocol_engine (
 		.r_data(tlp_reg_out)
 	);
 	bram2FIFO #(
-		.B(309),
+		.B(277),
 		.W(3)
 	) FIFO_inst2(
 		.clk(clk),
@@ -120,9 +114,9 @@ module pcie_protocol_engine (
 			fdi_tx_pld <= 1'sb0;
 		end
 		else if (engine_enable) begin
-			if (converted_flit[33] && !rx_tlp_fifo_empty) begin
-				fdi_tx_header <= converted_flit[52-:19];
-				fdi_tx_pld <= converted_flit[308-:256];
+			if (converted_flit[1] && !rx_tlp_fifo_empty) begin
+				fdi_tx_header <= converted_flit[20-:19];
+				fdi_tx_pld <= converted_flit[276-:256];
 				fdi_tx_done <= 1'b1;
 			end
 			else
@@ -135,9 +129,9 @@ module pcie_protocol_engine (
 			tlp_tx_pld <= 1'sb0;
 		end
 		else if (engine_enable) begin
-			if (converted_tlp[33] && !rx_flit_fifo_empty) begin
-				tlp_tx_header <= converted_tlp[59-:26];
-				tlp_tx_pld <= converted_tlp[315-:256];
+			if (converted_tlp[1] && !rx_flit_fifo_empty) begin
+				tlp_tx_header <= converted_tlp[27-:26];
+				tlp_tx_pld <= converted_tlp[283-:256];
 				tlp_tx_done <= 1'b1;
 			end
 			else

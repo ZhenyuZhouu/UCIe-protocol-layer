@@ -72,7 +72,7 @@ module cxl_protocol_engine (
 	output reg [97:0] cxl_mem_tx_header;
 	output reg cxl_mem_tx_done;
 	input wire cxl_mem_tx_valid;
-	wire [315:0] cxl_io_fifo_out;
+	wire [283:0] cxl_io_fifo_out;
 	wire [625:0] cxl_cache_fifo_out;
 	wire [610:0] cxl_mem_fifo_out;
 	reg cxl_io_pop;
@@ -89,9 +89,9 @@ module cxl_protocol_engine (
 	wire [15:0] tx_flit_cnt;
 	reg [15:0] tx_current_idx;
 	reg io_conversion_ena;
-	reg [308:0] flit_rx_reg;
-	wire [315:0] converted_cxl_io;
-	wire [308:0] converted_tlp;
+	reg [276:0] flit_rx_reg;
+	wire [276:0] converted_cxl_io;
+	wire [283:0] converted_tlp;
 	reg [1:0] tx_state;
 	reg [1:0] rx_state;
 	reg [255:0] rx_temp_buffer;
@@ -99,14 +99,14 @@ module cxl_protocol_engine (
 	reg rx_second_flit_ready;
 	reg [18:0] rx_temp_header;
 	bram2FIFO #(
-		.B(316),
+		.B(284),
 		.W(3)
 	) tx_fifo_io(
 		.clk(clk),
 		.rst_n(rst_n),
 		.wr(cxl_io_rx_valid),
 		.rd(cxl_io_pop),
-		.w_data({cxl_io_rx_pld, cxl_io_rx_header, cxl_io_rx_valid}),
+		.w_data({cxl_io_rx_pld, cxl_io_rx_header, 1'b0, cxl_io_rx_valid}),
 		.empty(cxl_io_empty),
 		.r_data(cxl_io_fifo_out),
 		.full(cxl_io_full)
@@ -180,7 +180,7 @@ module cxl_protocol_engine (
 							if (!cxl_io_empty) begin
 								tx_state <= 2'b01;
 								io_conversion_ena <= 1'b1;
-								tx_shifter <= cxl_io_fifo_out[315-:256];
+								tx_shifter <= cxl_io_fifo_out[283-:256];
 							end
 							else if (!cxl_mem_empty) begin
 								tx_state <= 2'b11;
@@ -201,7 +201,7 @@ module cxl_protocol_engine (
 							end
 							else if (!cxl_io_empty) begin
 								tx_state <= 2'b01;
-								tx_shifter <= cxl_io_fifo_out[315-:256];
+								tx_shifter <= cxl_io_fifo_out[283-:256];
 								io_conversion_ena <= 1'b1;
 							end
 						2'b10:
@@ -211,7 +211,7 @@ module cxl_protocol_engine (
 							end
 							else if (!cxl_io_empty) begin
 								tx_state <= 2'b01;
-								tx_shifter <= cxl_io_fifo_out[315-:256];
+								tx_shifter <= cxl_io_fifo_out[283-:256];
 								io_conversion_ena <= 1'b1;
 							end
 							else if (!cxl_mem_empty) begin
@@ -221,7 +221,7 @@ module cxl_protocol_engine (
 						default:
 							if (!cxl_io_empty) begin
 								tx_state <= 2'b01;
-								tx_shifter <= cxl_io_fifo_out[315-:256];
+								tx_shifter <= cxl_io_fifo_out[283-:256];
 								io_conversion_ena <= 1'b1;
 							end
 							else if (!cxl_mem_empty) begin
@@ -236,8 +236,8 @@ module cxl_protocol_engine (
 				end
 				2'b01: begin
 					fdi_tx_done <= 1;
-					fdi_tx_pld <= converted_cxl_io[315-:256];
-					fdi_tx_header <= converted_cxl_io[59-:26];
+					fdi_tx_pld <= converted_cxl_io[276-:256];
+					fdi_tx_header <= converted_cxl_io[20-:19];
 					if (fdi_tx_valid) begin
 						cxl_io_pop <= 1;
 						tx_state <= 2'b00;
@@ -308,8 +308,8 @@ module cxl_protocol_engine (
 					if (fdi_rx_valid)
 						case (fdi_rx_header[18-:3])
 							3'b100: begin
-								flit_rx_reg[308-:256] <= fdi_rx_pld;
-								flit_rx_reg[52-:19] <= fdi_rx_header;
+								flit_rx_reg[276-:256] <= fdi_rx_pld;
+								flit_rx_reg[20-:19] <= fdi_rx_header;
 								rx_state <= 2'b11;
 							end
 							3'b010: begin
@@ -327,8 +327,8 @@ module cxl_protocol_engine (
 						endcase
 				end
 				2'b11: begin
-					cxl_io_tx_pld <= converted_tlp[308-:256];
-					cxl_io_tx_header <= converted_tlp[52-:19];
+					cxl_io_tx_pld <= converted_tlp[283-:256];
+					cxl_io_tx_header <= converted_tlp[27-:26];
 					cxl_io_tx_done <= 1'b1;
 					if (cxl_io_tx_valid)
 						rx_state <= 2'b00;
