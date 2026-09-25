@@ -1,0 +1,53 @@
+\documentclass[
+    oneside, 
+    fontsize=12pt,          % default font size 12pt
+    paper=a4,               % DIN A4 page format
+    numbers=noenddot,       % remove dots behind chapter numbers (e.g. 1.5 not 1.5.)
+    listof=totoc,           % add list of figures, tables, etc. to ToC
+    listof=entryprefix,     % add entry name to figures, tables, etc.
+    listof=nochaptergap,    % no chapter gap for figures, tables, etc.
+    bibliography=totoc,     % add bibliography to ToC but without a chapter number
+    parskip=half            % half line spacing between paragraphs
+]{scrbook}
+
+\input{preamble}                      % load preamble
+\counterwithin{figure}{chapter}
+\counterwithin{table}{chapter}
+\counterwithin{equation}{chapter}
+\usepackage{float} 
+\begin{document}
+
+\include{framework/titlepage}           % title page
+
+% Roman numbering
+\frontmatter
+\pagenumbering{Roman}
+
+\include{content/0_abstract}            % Abstract
+\addtocontents{toc}{\protect\enlargethispage{2\baselineskip}}
+\tableofcontents                        % Contents
+
+%\listoffigures                          % List of Figures
+%\listoftables                           % List of Tables
+%\listofalgorithms\markboth{List of Algorithms}{}
+\include{framework/abbreviations}       % 0
+
+
+\mainmatter
+% Content
+
+\include{content/1_introduction}                    %1
+\include{content/2_related_work}                        %2
+\include{content/3_UCIe Protocol Leayer Implementations}     %3
+\include{content/4_Synthesis Analysis and Implementation Discussion}   %4  
+\include{content/5_future_work}             %5
+
+
+% Bibliography
+\printbibliography
+
+% Declaration of Authorship
+%\include{framework/declaration_of_authorship}   
+
+
+\end{document}

@@ -1,0 +1,85 @@
+\chapter{UCIe Protocol Leayer Implementations}
+\markboth{UCIe Protocol Leayer Implementations}{}
+\section{Overview}
+The flowchart illustrates the block diagram of this design. The arrows represent data paths; control signals are not shown. The most important modules include the PCIe protocol engine, the CXL protocol engine, and the UCIe wrapper.
+\begin{figure}[H]
+    \centering
+    \includesvg[width=0.5\linewidth]{images/top_level_overview}
+    \caption{Top Level Overview}
+    \label{fig:placeholder}
+\end{figure}
+\section{PCIe Protocol Engine }
+
+This module functionally implements the conversion between PCIe TLP and UCIe FLIT, enabling UCIe to reuse the PCIe transport layer at the transport layer level and smoothly convert data into the FLIT format specified by the UCIe protocol, thereby successfully transmitting it to the adaptation layer. As shown in the block diagram, this module instantiates an asynchronous FIFO and a PCIe conversion module. Since CXL.io fully leverages PCIe functionality, the conversion between TLP and FLIT has been designed as a standalone module to reduce code duplication and complexity.
+
+The PCIe protocol engine functions as a bidirectional bridge. During the TLP-to-FLIT conversion phase, data passes through the following internal processes: TLP receive, TLP FIFO, the conversion core, and FDI TX. After TLP enters the module, its payload, header, and valid fields are assembled into a `pcie\_tlp\_pack` and then sent to the FIFO. After two latency cycles in the FIFO, the data is output to the PCIe conversion module. Within the conversion module, TLP is converted to FLIT and output; finally, the converted FLIT is sent to the next layer via FDI. During the FLIT-to-TLP conversion, the data path is similar to the previous one. The functions and implementation of the PCIe conversion module and the FIFO will be explained in detail below.
+
+\subsubsection{PCIe TLP to UCIe FLIT Conversion Module}
+Pcie\_conversion is the core module for protocol conversion. It remains a bidirectional conversion module that wraps TLP into FLIT and unpacks FLIT back into TLP. In the TLP-to-FLIT path, the input is pcie\_tlp\_pack and the output is ucie\_flit\_pack. First, the total number of bytes of data to be transmitted is calculated based on the TLP header fields. Let the TLP payload length be L (in DW, double word units); then the number of payload bytes is \(4 \cdot L\). The header length also depends on the data type. If the type field in the header is \(4 \cdot DW\), the header overhead is \(16 \cdot B\). Otherwise, the header length is \(12 \cdot B\). Thus, the total number of bytes can be expressed as: \[
+B = 4 \cdot L + B_{header}
+\]
+
+The number of bytes a single flit can carry is \[B_{flit} = FLIT_{WIDTH}  /  8\] So the number of flits required is: \(N_{flit} = B / B_{flit}\). Subsequently, the type of the generated FLIT is tracked based on the index \(flit_{idx}\). If \(N_{flit} = 1\), it is marked as tlp\_start\_only. If \(flit_{idx} = 0\), it is marked as TLP\_START. If \(flit_{idx} = N_{flit} - 1\), it is marked as `TLP\_END`. In all other cases, it is marked as `TLP\_FRAGMENT`. During FLIT reassembly, the output FLIT is written with a fixed `protocol\_id` set to `PROTOCOL\_PCIE`. When the conversion is complete, `converted\_flit.done` is set to 1 as a valid indication signal for downstream modules.
+
+On another path, the goal is to reconstruct a complete TLP from the FLITs received via UCIe. This process uses a two-state \ac{FSM} to implement the reassembly process. The RX\_IDLE state waits for and processes incoming FLITs, parsing key header fields (such as length, typ, tag, etc.). The RX\_PAYLOAD state is responsible for processing subsequent fragments and maintains a count of the remaining fragments until the end of the packet is detected.
+
+\subsubsection{FIFO}
+
+When receiving or transmitting data via UCIe, the transmitter and receiver are typically in different clock domains. If a cross-clock-domain handshaking mechanism is used, the receiver may be at risk of metastability, and critical issues such as data loss may occur under high-throughput conditions. This design introduces an asynchronous FIFO on the data receiver side, which implements safe cross-clock-domain (CDC) communication through a pointer synchronization mechanism controlled by its independent read and write clocks.
+
+The asynchronous FIFO used in this design employs a structure that separates control from storage. The control signals are implemented by the fifo\_ctrl module. This module is responsible for managing read and write pointers across the two clock domains, controlling the conversion between Gray code and binary code, synchronizing Gray code across clock domains, and outputting full/empty control signals. The control signals are fed into the DPRAM to control data storage. As shown in the block diagram
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{async_FIFO.png}
+    \caption{Design of a Asyncronous FIFO}
+    \label{fig:placeholder}
+\end{figure}
+
+
+\section{CXL Protocol Engine }
+
+This module is used to implement bidirectional conversion between the three CXL modes (CXL.io, CXL.cache, CXL.mem) and UCIe FLIT. On the transmit side, this design performs multi-channel arbitration and data distribution. On the receive side, it performs classification and reassembly based on protocol type. It also establishes a handshaking mechanism with upstream and downstream components via the `done` and `valid` signals.
+In terms of overall architecture, this module is centered around two independent data paths: a transmit path and a receive path, which operate in parallel and are mutually non-blocking. The module provides a unified FDI interface and three mutually independent CXL protocol interfaces, corresponding to CXL.io (256-bit, multiplexed PCIe TLP format), CXL.cache, and CXL.mem (both 512-bit), thereby enabling the aggregation and restoration of multi-protocol data within a single engine.
+On the transmit side, the three types of input traffic are first written to their respective independent FIFOs for buffering, in order to absorb upstream bursts and achieve rate decoupling; they are then uniformly scheduled by the transmit state machine. In the TX\_IDLE state, the state machine performs cyclic priority arbitration on the three non-empty FIFOs based on the polling counter tx\_rr\_cnt, preventing any channel from remaining starved for extended periods and ensuring fairness among the multiple channels. The selected channel enters the corresponding transmission state: CXL.io traffic is output after undergoing semantic conversion from TLP to FLIT via the pcie\_conversion submodule; Since CXL.cache and CXL.mem have a data width of 512 bits, the data must be split into two 256-bit FLITs in two clock cycles via the shift register tx\_shifter and transmitted sequentially. Upon completion of a valid handshake (fdi\_tx\_valid), the corresponding FIFO is popped, and the system returns to the TX\_IDLE state to enter the next arbitration cycle.
+On the receive side, while in the RX\_IDLE state, the module classifies incoming traffic based on the protocol\_id field in the FLIT header and branches to one of three reassembly states: CXL.io, CXL.cache, or CXL.mem. The CXL.io path calls pcie\_conversion to perform the reverse conversion from FLIT to TLP; the CXL.cache and CXL.mem paths first cache the first-frame FLIT and, upon arrival of the second-frame data, concatenate them into a complete 512-bit data packet before outputting it, thereby restoring transaction integrity from link-segmented data.
+Regarding flow control, this module uses *\_rx\_done to indicate the writable status of each input FIFO and employs *\_tx\_done along with the downstream *\_tx\_valid to establish an output handshake. This creates a backpressure closed-loop on both the receive and transmit sides, ensuring data integrity and link continuity even when burst traffic does not match the sustained data rate.
+
+
+
+
+\section{Top Level UCIe Protocol Layer Wrapper
+}
+
+ucie\_protocol\_wrapper is the top-level encapsulation module at the protocol layer. Its core responsibility is to uniformly integrate the PCIe and CXL protocol engines under a single UCIe FDI link, presenting a unified, protocol-agnostic send/receive interface to the upper-layer (UL) user logic. Internally, the module instantiates two sub-engines—pcie\_protocol\_engine and cxl\_protocol\_engine—which handle PCIe TLP traffic and the three types of CXL traffic (CXL.io, CXL.cache, and CXL.mem), respectively. It also performs data demultiplexing (Demux), multiplexing (Mux), and arbitration scheduling between these engines, the FDI link, and the upper-layer interface. Through this encapsulation, upper-layer logic can send and receive transactions via a unified interface without needing to be aware of differences in the underlying multi-protocol architecture, thereby enhancing the scalability and reusability of the protocol layer.
+
+
+\subsubsection{Port Description}
+
+The module is configured via the parameters NUM\_PROTOCOLS, FLIT\_WIDTH, and MAX\_OUTSTANDING\_TLPs, which specify the number of supported protocols, the FLIT data width, and the maximum number of outstanding transactions, respectively. Its ports can be divided into four groups:
+
+• Global control interface: clk, rst\_n, and engine\_enable, which provide clock, reset, and engine enable, respectively.
+
+• Upper-layer User Interface (UL): Includes ul\_rx\_header, ul\_rx\_pld (1024 bits), ul\_rx\_valid, and ul\_rx\_done for the receive direction, and ul\_tx\_header, ul\_tx\_pld, ul\_tx\_done, and ul\_tx\_valid for the transmit direction. The headers use the generic header type ul\_generic\_header\_pack to support header formats from different protocols.
+
+• FDI Receive Interface: fdi\_rx\_header, fdi\_rx\_pld, fdi\_rx\_valid, and fdi\_rx\_done, used to receive FLITs from the link side.
+
+• FDI transmit interfaces: fdi\_tx\_header, fdi\_tx\_pld, fdi\_tx\_done, and fdi\_tx\_valid, used to send FLITs to the link side.
+
+Each interface uses paired valid/done signals for handshaking to achieve synchronization and backpressure control with upstream and downstream modules.
+
+\subsubsection{Receive/Transmit Mechanism}
+
+The data path of this module can be divided into two main lines based on direction: transmit (UL → FDI) and receive (FDI → UL), with convergence points located on the FDI side and the UL side, respectively.
+
+The receive direction (FDI → UL) employs a two-tier structure consisting of “combined shunting + arbitration feedback.” The module first uses pure combinational logic to route incoming traffic to either the PCIe engine or the CXL engine based on the `protocol\_id` field in the FLIT header: traffic where protocol\_id == PROTOCOL\_PCIE is routed to the PCIe engine via the fdi\_to\_pcie\_* paths to the PCIe engine, while the remaining traffic is routed via the fdi\_to\_cxl\_* paths to the CXL engine; the source of fdi\_rx\_done is selected accordingly. After each engine completes the conversion of FLITs to transactions, their outputs are uniformly back-transmitted to the upper-layer interface via the UL transmission arbitration mechanism.
+
+The transmit direction (UL → FDI) also employs a “distribute-then-converge” approach. On the UL receive side, the module uses combinational logic to route upper-layer requests to the input port of the corresponding engine (PCIe, CXL.io, CXL.mem, or CXL.cache) based on ul\_rx\_header.protocol\_id, and feeds back the corresponding *\_rx\_done to ul\_rx\_done. On the FDI transmit side, since the FDI link is an exclusive resource shared by all engines, transmission requires arbitration. It is worth noting that CXL.mem and CXL.cache have a data width of 512 bits, which must be split into two 256-bit FLITs and transmitted in two clock cycles; therefore, the transmission mechanism must be capable of maintaining the transmission state across clock cycles.
+
+\subsubsection{Status Managment}
+
+Since there are two types of requirements for the transmission direction—“multiple sources sharing a single output port” and “single-transaction transmission spanning multiple clock cycles”—this module introduces two FSMs to manage the FDI transmission path and the UL transmission path, respectively; meanwhile, pure routing paths with no cross-cycle dependencies (FDI receive shunting and UL receive distribution) are implemented using combinational logic to reduce complexity.
+
+The FDI transmit FSM consists of three states: FDI\_TX\_IDLE, FDI\_TX\_PCIE, and FDI\_TX\_CXL. In the idle state, the module uses the polling counter `fdi\_tx\_rr\_cnt` to perform fair arbitration between the PCIe and CXL paths, preventing either channel from monopolizing the link for an extended period; Upon entering the transmission state, the state machine remains in that state and waits for both `done` and `fdi\_tx\_valid` to be set simultaneously to complete the handshake. For CXL.mem/cache two-phase transmissions, the module sets the `cxl\_fdi\_tx\_half\_sent` flag to track the progress of half-packet transmission, ensuring that 512 bits of data are transmitted completely and atomically within two phases before returning to the idle state.
+
+The UL transmission state machine includes the TO\_UL\_IDLE state and transmission states for the four corresponding protocols (TO\_UL\_PCIE, TO\_UL\_CXL\_IO, TO\_UL\_CXL\_MEM, TO\_UL\_CXL\_CACHE). In the idle state, this state machine performs cyclic priority arbitration on the *\_tx\_done requests from the four engines based on the lower two bits of the polling counter to\_ul\_rr\_cnt. After selecting one, it enters the corresponding transmission state and returns to the idle state once the handshake is complete (for PCIe, the i\_pcie\_tx\_eop must also indicate the end of the packet). Through this polling-based scheduling, the module ensures fairness among multiple protocols while maintaining the continuity and integrity of the data stream output to the upper layers.
+

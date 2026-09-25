@@ -1,0 +1,16 @@
+\chapter{Related Work}
+\markboth{Related Work}{}
+Prior to the advent of UCIe, the chiplet ecosystem was highly fragmented, dominated by proprietary interconnects such as Intel's AIB and OCP's BoW, which severely limited interoperability among different vendors. 
+
+\section{{PCIe}}
+
+PCIe is a serial bus standard used to connect a computer to one or more peripheral devices [3]. It is frequently used as the bus standard for exchanging information between the CPU and other external devices, such as communication between an FPGA and the CPU [4]. The UCIe protocol layer natively supports multiplexing the PCIe transaction layer. In this design, the UCIe transport layer first receives PCIe data from the upper-layer protocol. This data is transmitted in a standard format known as TLP. A standard TLP consists of a mandatory header (typically 3 or 4 data words), a data payload of up to 4096 bytes, and an optional ECRC (end-to-end CRC) field.
+
+\section{{CXL}}
+
+CXL is a high-speed, low-latency interconnect technology standard based on the PCIe physical layer. Its primary goal is to break down the barriers between CPUs, memory, and accelerators (such as GPUs and FPGAs). Unlike PCIe, CXL comprises three sub-protocols that can be flexibly adapted to different hardware requirements: CXL.io, which is similar to traditional PCIe, handles device discovery, configuration, and interrupts [5]. CXL.cache allows external devices to directly access the processor’s cache. CXL.mem allows the processor to directly access memory on peripheral devices.
+
+\section{{Asyncronous FIFO}}
+To improve the overall robustness of the design, an asynchronous FIFO has been incorporated. Design structure of the FIFO is shown in Fig 2.1. A FIFO is a device commonly used in digital design to buffer data. It is capable of generating signals to indicate when its internal buffer is full or empty. The asynchronous FIFO used in this design is intended to address CDC issues.
+
+

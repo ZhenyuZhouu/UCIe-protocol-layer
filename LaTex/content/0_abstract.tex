@@ -1,0 +1,5 @@
+\chapter*{Abstract}
+\markboth{Abstract}{}
+\addcontentsline{toc}{chapter}{Abstract}
+
+With the advancement of semiconductor technologies, heterogeneous integration has enabled the packaging of multiple chiplets into a single unified system. \ac{UCIe} is an open industry standard built for the chiplet ecosystem. Defining the protocols and data transmission standards, it enables interoperability among chips from different vendors. This paper presents a \ac{RTL} model of the UCIe transport layer, providing a comprehensive understanding of the UCIe layered architecture and data packing mechanisms. The proposed transport layer model supports the multiplexing of \ac{PCIe} and \ac{CXL} protocols. To prevent data overflow during reception, a ready/valid handshake mechanism is introduced. Furthermore, asynchronous \ac{FIFO} are implemented to handle \ac{CDC}. Additionally, a FLIT-based \ac{FDI} is implemented for communication with the link layer. The simulation and synthesis results demonstrate that the proposed design utilizes 8,373 D-Flip-Flops (DFFs) and 63 Block RAMs (BRAMs). The total chip area is 5,730,572, with combination logic accounting for 7.16\%.

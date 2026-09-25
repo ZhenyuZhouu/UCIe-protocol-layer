@@ -1,0 +1,22 @@
+\chapter{Introduction}
+\markboth{Introduction}{}
+% General Introduction
+With rising manufacturing costs and the slowing of Moore’s Law, traditional monolithic \ac{CMOS} chips face numerous limitations and challenges as they continue to shrink in size. As transistor sizes continue to shrink and transistor density on chips continues to increase, energy density and leakage current rise, leading to a significant increase in power consumption per chip. Furthermore, the increased RC delay caused by smaller interconnections slows signal propagation, thereby affecting overall performance [1]. Splitting monolithic chips into smaller, modular chiplets significantly reduces manufacturing costs and enhances design flexibility. By isolating individual functions into separate chiplets, chiplets improve yield rates. According to research by Bo Jiao et al., since a single damaged chiplet does not affect the entire chip, the yield rate of chiplets can be up to 30\% higher than that of traditional monolithic chips [2].
+% Problem Statement 
+
+Traditional chip interconnect standards have limited the potential for interconnectivity between chiplets due to issues such as line width. To address this issue, companies including Intel, AMD, Arm, Google, and Microsoft released the UCIe 1.0 specification in 2022. The UCIe specification draws on established networking and bus protocols and adopts a clear three-layer architecture, which facilitates the development and decoupling of software and hardware. The UCIe protocol layer supports industry-standard PCIe and CXL, handling high-level communication logic. The adaptation layer bridges the protocol layer and the physical layer, managing link state and ensuring reliable data transmission. The physical layer defined by UCIe handles actual electrical signal transmission and specifies pin configurations.
+
+This article focuses primarily on the UCIe protocol layer. Similar to the protocol layers of PCIe and CXL, the UCIe protocol layer establishes a clear structure for a multi-chiplet ecosystem, enabling existing vendors to port their existing protocols to the chiplet ecosystem without making significant modifications to their existing interconnect structures. This facilitates the interconnection of chiplets from different vendors. The UCIe protocol layer primarily involves receiving data in a fixed format from the upper layer, unpacking and reassembling it into the FLIT data format, and then transmitting it to the adaptation layer via the FDI interface. In the opposite direction, the protocol layer receives FLITs from the adaptation layer, unpacks and reassembles them into the data format required by the upper-layer user, and transmits them.
+
+
+%We first studied the Transformer architecture and its key components in detail. Based on this understanding, we implemented our own Transformer-based machine translation model in PyTorch and established a complete training and evaluation pipeline.
+%After building the baseline Transformer system, we investigated neural network quantization techniques and the PyTorch quantization framework. Building upon this study, we implemented INT8 post-training quantization (PTQ) for the Transformer model and performed calibration using a small representative dataset.
+%Finally, we evaluated the quantized model and conducted additional optimization experiments to analyze its performance and deployment feasibility under resource constraints.
+
+
+\begin{figure}[H]
+    \centering
+    \includesvg[width=0.5\linewidth]{images/UCIe_archi}
+    \caption{Architecture of UCIe}    \label{fig:placeholder}
+\end{figure}
+
